@@ -13,6 +13,24 @@ const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const DEFAULT_LETTERS = 'ABCDEFGHIJKLMNOPRSTUVW'.split('');
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_IDLE_TTL_MS = 30 * 60 * 1000;
+const MAX_PLAYERS_PER_ROOM = 15;
+
+const LONE_WOLF_PROMPTS = [
+  { text: 'Name your favourite person here', type: 'player', trap: false },
+  { text: 'Who in this room is most likely to be late?', type: 'player', trap: false },
+  { text: 'Who would survive a zombie apocalypse longest?', type: 'player', trap: false },
+  { text: 'Who gives the worst advice in this group?', type: 'player', trap: false },
+  { text: 'Pick a number between 1 and 6', type: 'text', trap: true },
+  { text: 'Name a primary or secondary color', type: 'text', trap: true },
+  { text: 'Name a day of the week', type: 'text', trap: true },
+  { text: 'Name a fruit', type: 'text', trap: false },
+  { text: 'Name a Nigerian street food or snack', type: 'text', trap: false },
+  { text: 'Name a European city', type: 'text', trap: false },
+  { text: 'Name a Premier League club', type: 'text', trap: false },
+  { text: 'Name a late-night takeaway', type: 'text', trap: false },
+  { text: 'Name a streaming platform', type: 'text', trap: false },
+  { text: 'Name a social media app', type: 'text', trap: false }
+];
 
 const rooms = new Map();
 
@@ -28,12 +46,15 @@ function generateRoomCode(length = 4) {
   return `${code}${Math.floor(Math.random() * 9)}`;
 }
 
-function createRoom(code) {
+function createRoom(code, gameType = 'lock-it-in') {
+  const validGame = gameType === 'lone-wolf' ? 'lone-wolf' : 'lock-it-in';
   const room = {
     code,
+    gameType: validGame,
     phase: 'LOBBY', // LOBBY | COUNTDOWN | PLAYING | VOTING | LEADERBOARD | GAMEOVER
     hostId: null,
     players: {},
+    // Shared / Lock It In
     categories: ["Boy's Name", "Girl's Name", "Animal", "Food", "Country or City"],
     roundTime: 60,
     totalRounds: 5,
@@ -50,6 +71,20 @@ function createRoom(code) {
     vetoedKeys: {},
     stoppedBy: null,
     streakCallout: '',
+    // Lone Wolf specific
+    lwMode: 'knockout', // 'knockout' | 'points'
+    lwStartingLives: 3,
+    lwRoundTime: 6,
+    lwPrompt: 'Name your favourite person here',
+    lwPromptType: 'player', // 'player' | 'text'
+    lwTrapPrompt: false,
+    lwPromptPool: LONE_WOLF_PROMPTS,
+    lwAnswers: {},
+    lwLocked: {},
+    lwGroups: {},
+    lwRejected: {},
+    lwEliminatedThisRound: [],
+    lwSuddenDeath: false,
     timerInterval: null,
     countdownInterval: null,
     cleanupTimeout: null
@@ -88,9 +123,22 @@ function scheduleRoomCleanupIfEmpty(room) {
   }, ROOM_IDLE_TTL_MS);
 }
 
+function normalizeAnswer(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/\b(the|a|an)\b/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function serializeRoomState(room) {
+  const activePlayers = Object.values(room.players).filter(p => p.connected !== false);
+  const lockedCount = activePlayers.filter(p => !!room.lwLocked[p.id]).length;
+
   return {
     roomCode: room.code,
+    gameType: room.gameType,
     phase: room.phase,
     hostId: room.hostId,
     players: room.players,
@@ -109,7 +157,21 @@ function serializeRoomState(room) {
     vetoes: room.vetoes,
     vetoedKeys: room.vetoedKeys,
     stoppedBy: room.stoppedBy,
-    streakCallout: room.streakCallout
+    streakCallout: room.streakCallout,
+    lwMode: room.lwMode,
+    lwStartingLives: room.lwStartingLives,
+    lwRoundTime: room.lwRoundTime,
+    lwPrompt: room.lwPrompt,
+    lwPromptType: room.lwPromptType,
+    lwTrapPrompt: room.lwTrapPrompt,
+    lwPromptPool: room.lwPromptPool,
+    lwAnswers: room.lwAnswers,
+    lwLockedCount: lockedCount,
+    lwActiveCount: activePlayers.length,
+    lwGroups: room.lwGroups,
+    lwRejected: room.lwRejected,
+    lwEliminatedThisRound: room.lwEliminatedThisRound,
+    lwSuddenDeath: room.lwSuddenDeath
   };
 }
 
@@ -147,16 +209,35 @@ function reassignHostIfNeeded(room) {
   }
 }
 
+function resetPlayersForNewMatch(room) {
+  Object.values(room.players).forEach(p => {
+    p.score = 0;
+    p.streak = 0;
+    p.lives = room.lwStartingLives;
+    p.eliminated = false;
+    p.answers = {};
+  });
+}
+
 function beginPlayingPhase(room) {
   clearRoomIntervals(room);
   room.phase = 'PLAYING';
-  room.timeLeft = room.roundTime;
   room.stopCalled = false;
   room.stoppedBy = null;
 
-  Object.values(room.players).forEach(p => {
-    p.answers = {};
-  });
+  if (room.gameType === 'lone-wolf') {
+    room.timeLeft = room.lwRoundTime;
+    room.lwAnswers = {};
+    room.lwLocked = {};
+    room.lwGroups = {};
+    room.lwRejected = {};
+    room.lwEliminatedThisRound = [];
+  } else {
+    room.timeLeft = room.roundTime;
+    Object.values(room.players).forEach(p => {
+      p.answers = {};
+    });
+  }
 
   broadcastRoomState(room);
 
@@ -164,7 +245,8 @@ function beginPlayingPhase(room) {
     room.timeLeft -= 1;
     io.to(room.code).emit('timerTick', { timeLeft: room.timeLeft, stopCalled: room.stopCalled });
     if (room.timeLeft <= 0) {
-      endRound(room, room.stoppedBy || 'Time is up!');
+      if (room.gameType === 'lone-wolf') endLoneWolfRound(room);
+      else endRound(room, room.stoppedBy || 'Time is up!');
     }
   }, 1000);
 }
@@ -203,7 +285,35 @@ function endRound(room, reasonText = 'Time is up!') {
   broadcastRoomState(room);
 }
 
-function calculateScores(room) {
+function endLoneWolfRound(room) {
+  if (room.phase !== 'PLAYING') return;
+  clearRoomIntervals(room);
+  room.phase = 'VOTING';
+  room.vetoes = {};
+  room.vetoedKeys = {};
+  room.lwGroups = {};
+  room.lwRejected = {};
+
+  const contenders = Object.values(room.players).filter(
+    p => p.connected !== false && !(room.lwMode === 'knockout' && p.eliminated)
+  );
+
+  contenders.forEach(p => {
+    const raw = String(room.lwAnswers[p.id] || '').trim();
+    if (!raw) {
+      room.lwRejected[p.id] = true;
+      room.lwGroups[p.id] = '__BLANK__';
+    } else if (room.lwPromptType === 'player') {
+      room.lwGroups[p.id] = `PLAYER_${raw}`;
+    } else {
+      room.lwGroups[p.id] = `NORM_${normalizeAnswer(raw) || raw.toLowerCase()}`;
+    }
+  });
+
+  broadcastRoomState(room);
+}
+
+function calculateLockItInScores(room) {
   const playerTokens = Object.keys(room.players);
   const roundEarned = {};
   const roundGotUnique = {};
@@ -252,6 +362,99 @@ function calculateScores(room) {
   });
 }
 
+function calculateLoneWolfScores(room) {
+  const contenders = Object.values(room.players).filter(
+    p => p.connected !== false && !(room.lwMode === 'knockout' && p.eliminated)
+  );
+  const groupCounts = {};
+  const validGroups = {};
+
+  contenders.forEach(p => {
+    const raw = String(room.lwAnswers[p.id] || '').trim();
+    const isRejected = !!room.lwRejected[p.id] || !raw;
+    if (isRejected) return;
+    const grp = room.lwGroups[p.id] || `NORM_${normalizeAnswer(raw)}`;
+    validGroups[p.id] = grp;
+    groupCounts[grp] = (groupCounts[grp] || 0) + 1;
+  });
+
+  const uniquePlayers = contenders.filter(p => validGroups[p.id] && groupCounts[validGroups[p.id]] === 1);
+  const trapWipeout = room.lwTrapPrompt && uniquePlayers.length === 0;
+  const eliminatedIds = [];
+
+  if (room.lwMode === 'knockout') {
+    contenders.forEach(p => {
+      const raw = String(room.lwAnswers[p.id] || '').trim();
+      const isRejected = !!room.lwRejected[p.id] || !raw;
+      const grp = validGroups[p.id];
+      const isUnique = !isRejected && grp && groupCounts[grp] === 1 && !trapWipeout;
+
+      if (isUnique) {
+        p.score += 10;
+        p.streak = (p.streak || 0) + 1;
+      } else {
+        p.streak = 0;
+        p.lives = Math.max(0, (p.lives ?? room.lwStartingLives) - 1);
+        if (p.lives <= 0) {
+          p.eliminated = true;
+          eliminatedIds.push(p.id);
+        }
+      }
+    });
+
+    room.lwEliminatedThisRound = eliminatedIds;
+    const alive = Object.values(room.players).filter(p => p.connected !== false && !p.eliminated);
+
+    if (alive.length <= 1) {
+      room.phase = 'GAMEOVER';
+      room.lwSuddenDeath = false;
+      broadcastRoomState(room);
+      return;
+    }
+
+    if (alive.length === 0) {
+      // Sudden-death revival for everyone who died on the final tie
+      room.lwSuddenDeath = true;
+      eliminatedIds.forEach(id => {
+        if (room.players[id]) {
+          room.players[id].eliminated = false;
+          room.players[id].lives = 1;
+        }
+      });
+    } else {
+      room.lwSuddenDeath = false;
+    }
+
+    room.phase = 'LEADERBOARD';
+    broadcastRoomState(room);
+    return;
+  }
+
+  // Points mode
+  contenders.forEach(p => {
+    const raw = String(room.lwAnswers[p.id] || '').trim();
+    const isRejected = !!room.lwRejected[p.id] || !raw;
+    const grp = validGroups[p.id];
+    const isUnique = !isRejected && grp && groupCounts[grp] === 1 && !trapWipeout;
+    if (isUnique) {
+      p.score += 10;
+      p.streak = (p.streak || 0) + 1;
+    } else {
+      p.streak = 0;
+    }
+  });
+
+  room.lwEliminatedThisRound = [];
+  if (room.currentRound >= room.totalRounds) {
+    room.phase = 'GAMEOVER';
+    broadcastRoomState(room);
+    resetPlayersForNewMatch(room);
+  } else {
+    room.phase = 'LEADERBOARD';
+    broadcastRoomState(room);
+  }
+}
+
 function normalizeCode(raw) {
   return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 }
@@ -259,9 +462,9 @@ function normalizeCode(raw) {
 io.on('connection', (socket) => {
   let currentRoomCode = null;
 
-  socket.on('createRoom', ({ name, token } = {}) => {
+  socket.on('createRoom', ({ name, token, gameType } = {}) => {
     const code = generateRoomCode(4);
-    const room = createRoom(code);
+    const room = createRoom(code, gameType);
     clearRoomCleanup(room);
 
     if (currentRoomCode && currentRoomCode !== code) {
@@ -279,6 +482,8 @@ io.on('connection', (socket) => {
       name: cleanName,
       score: 0,
       streak: 0,
+      lives: room.lwStartingLives,
+      eliminated: false,
       answers: {},
       connected: true
     };
@@ -300,6 +505,13 @@ io.on('connection', (socket) => {
       return;
     }
 
+    const playerToken = (token && typeof token === 'string' ? token : socket.id).slice(0, 40);
+    const activeCount = Object.values(room.players).filter(p => p.connected !== false).length;
+    if (!room.players[playerToken] && activeCount >= MAX_PLAYERS_PER_ROOM) {
+      socket.emit('roomError', `This room is full (${MAX_PLAYERS_PER_ROOM} players max).`);
+      return;
+    }
+
     clearRoomCleanup(room);
     if (currentRoomCode && currentRoomCode !== code) {
       socket.leave(currentRoomCode);
@@ -307,18 +519,12 @@ io.on('connection', (socket) => {
     currentRoomCode = code;
     socket.join(code);
 
-    const playerToken = (token && typeof token === 'string' ? token : socket.id).slice(0, 40);
     const cleanName = (name || 'Player').trim().slice(0, 18);
 
     if (room.players[playerToken]) {
       room.players[playerToken].socketId = socket.id;
       room.players[playerToken].connected = true;
-      if (typeof room.players[playerToken].streak !== 'number') {
-        room.players[playerToken].streak = 0;
-      }
-      if (cleanName) {
-        room.players[playerToken].name = cleanName;
-      }
+      if (cleanName) room.players[playerToken].name = cleanName;
     } else {
       room.players[playerToken] = {
         id: playerToken,
@@ -326,6 +532,8 @@ io.on('connection', (socket) => {
         name: cleanName,
         score: 0,
         streak: 0,
+        lives: room.lwStartingLives,
+        eliminated: false,
         answers: {},
         connected: true
       };
@@ -340,25 +548,53 @@ io.on('connection', (socket) => {
     broadcastRoomState(room);
   });
 
-  socket.on('updateSettings', ({ categories, roundTime, totalRounds, allowedLetters } = {}) => {
+  socket.on('switchGameType', ({ gameType } = {}) => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
     if (!room || room.phase !== 'LOBBY') return;
     const found = findPlayerInRoom(room, socket.id);
     if (!found || found.token !== room.hostId) return;
 
+    room.gameType = gameType === 'lone-wolf' ? 'lone-wolf' : 'lock-it-in';
+    room.currentRound = 0;
+    room.lwSuddenDeath = false;
+    resetPlayersForNewMatch(room);
+    broadcastRoomState(room);
+  });
+
+  socket.on('updateSettings', (payload = {}) => {
+    if (!currentRoomCode) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room || room.phase !== 'LOBBY') return;
+    const found = findPlayerInRoom(room, socket.id);
+    if (!found || found.token !== room.hostId) return;
+
+    const {
+      categories, roundTime, totalRounds, allowedLetters,
+      lwMode, lwStartingLives, lwRoundTime, lwPrompt, lwPromptType, lwTrapPrompt
+    } = payload;
+
     if (Array.isArray(categories) && categories.length > 0) {
       room.categories = categories.map(c => String(c).trim()).filter(Boolean).slice(0, 10);
     }
-    if (roundTime >= 15 && roundTime <= 300) {
-      room.roundTime = Number(roundTime);
-    }
-    if (totalRounds >= 1 && totalRounds <= 20) {
-      room.totalRounds = Number(totalRounds);
-    }
+    if (roundTime >= 15 && roundTime <= 300) room.roundTime = Number(roundTime);
+    if (totalRounds >= 1 && totalRounds <= 30) room.totalRounds = Number(totalRounds);
     if (Array.isArray(allowedLetters) && allowedLetters.length > 0) {
       room.allowedLetters = allowedLetters.filter(l => FULL_ALPHABET.includes(l));
     }
+
+    if (lwMode === 'knockout' || lwMode === 'points') room.lwMode = lwMode;
+    if (lwStartingLives >= 1 && lwStartingLives <= 5) {
+      room.lwStartingLives = Number(lwStartingLives);
+      Object.values(room.players).forEach(p => { p.lives = room.lwStartingLives; });
+    }
+    if (lwRoundTime >= 4 && lwRoundTime <= 20) room.lwRoundTime = Number(lwRoundTime);
+    if (typeof lwPrompt === 'string' && lwPrompt.trim()) {
+      room.lwPrompt = lwPrompt.trim().slice(0, 120);
+    }
+    if (lwPromptType === 'player' || lwPromptType === 'text') room.lwPromptType = lwPromptType;
+    if (typeof lwTrapPrompt === 'boolean') room.lwTrapPrompt = lwTrapPrompt;
+
     broadcastRoomState(room);
   });
 
@@ -370,27 +606,36 @@ io.on('connection', (socket) => {
     if (!found || found.token !== room.hostId) return;
     if (room.phase === 'COUNTDOWN' || room.phase === 'PLAYING') return;
 
-    if (room.phase === 'LOBBY' || room.phase === 'GAMEOVER') {
+    const isFreshMatch = room.phase === 'LOBBY' || room.phase === 'GAMEOVER';
+    if (isFreshMatch) {
       room.currentRound = 1;
-      Object.values(room.players).forEach(p => {
-        p.score = 0;
-        p.streak = 0;
-      });
       room.usedLetters = [];
+      room.lwSuddenDeath = false;
+      resetPlayersForNewMatch(room);
     } else {
       room.currentRound += 1;
     }
 
-    const pool = room.allowedLetters.length > 0 ? room.allowedLetters : DEFAULT_LETTERS;
-    let available = pool.filter(l => !room.usedLetters.includes(l));
-    if (available.length === 0) {
-      room.usedLetters = [];
-      available = [...pool];
+    if (room.gameType === 'lone-wolf') {
+      if (!room.lwPrompt || !room.lwPrompt.trim()) {
+        const pick = room.lwPromptPool[Math.floor(Math.random() * room.lwPromptPool.length)];
+        room.lwPrompt = pick.text;
+        room.lwPromptType = pick.type;
+        room.lwTrapPrompt = pick.trap;
+      }
+      room.currentLetter = '🐺';
+    } else {
+      const pool = room.allowedLetters.length > 0 ? room.allowedLetters : DEFAULT_LETTERS;
+      let available = pool.filter(l => !room.usedLetters.includes(l));
+      if (available.length === 0) {
+        room.usedLetters = [];
+        available = [...pool];
+      }
+      const letter = available[Math.floor(Math.random() * available.length)];
+      room.usedLetters.push(letter);
+      room.currentLetter = letter;
     }
 
-    const letter = available[Math.floor(Math.random() * available.length)];
-    room.usedLetters.push(letter);
-    room.currentLetter = letter;
     room.countdownLeft = 3;
     room.phase = 'COUNTDOWN';
     room.stopCalled = false;
@@ -415,15 +660,37 @@ io.on('connection', (socket) => {
   socket.on('syncAnswers', (answers) => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (!room || room.phase !== 'PLAYING') return;
+    if (!room || room.phase !== 'PLAYING' || room.gameType !== 'lock-it-in') return;
     const found = findPlayerInRoom(room, socket.id);
     if (found) found.player.answers = answers || {};
+  });
+
+  socket.on('submitLoneWolfAnswer', ({ answer, lock = false } = {}) => {
+    if (!currentRoomCode) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room || room.phase !== 'PLAYING' || room.gameType !== 'lone-wolf') return;
+    const found = findPlayerInRoom(room, socket.id);
+    if (!found) return;
+    if (room.lwMode === 'knockout' && found.player.eliminated) return;
+
+    room.lwAnswers[found.token] = String(answer || '').trim().slice(0, 80);
+    if (lock) room.lwLocked[found.token] = true;
+
+    const activeContenders = Object.values(room.players).filter(
+      p => p.connected !== false && !(room.lwMode === 'knockout' && p.eliminated)
+    );
+    const allLocked = activeContenders.length > 0 && activeContenders.every(p => !!room.lwLocked[p.id]);
+    if (allLocked) {
+      endLoneWolfRound(room);
+    } else {
+      broadcastRoomState(room);
+    }
   });
 
   socket.on('callStop', (answers) => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (!room || room.phase !== 'PLAYING' || room.stopCalled) return;
+    if (!room || room.phase !== 'PLAYING' || room.stopCalled || room.gameType !== 'lock-it-in') return;
     const found = findPlayerInRoom(room, socket.id);
     if (!found) return;
 
@@ -441,11 +708,33 @@ io.on('connection', (socket) => {
     const found = findPlayerInRoom(room, socket.id);
     if (!found || found.token !== room.hostId) return;
 
+    if (room.gameType === 'lone-wolf') {
+      room.lwRejected[targetId] = !room.lwRejected[targetId];
+      room.vetoes[targetId] = [];
+      room.vetoedKeys[targetId] = false;
+      broadcastRoomState(room);
+      return;
+    }
+
     const key = `${targetId}_${catIdx}`;
     room.rejected[key] = !room.rejected[key];
     if (room.rejected[key]) delete room.dupGroups[key];
     room.vetoes[key] = [];
     room.vetoedKeys[key] = false;
+    broadcastRoomState(room);
+  });
+
+  socket.on('setLoneWolfGroup', ({ targetId, group } = {}) => {
+    if (!currentRoomCode) return;
+    const room = rooms.get(currentRoomCode);
+    if (!room || room.phase !== 'VOTING' || room.gameType !== 'lone-wolf') return;
+    const found = findPlayerInRoom(room, socket.id);
+    if (!found || found.token !== room.hostId) return;
+
+    if (group) {
+      room.lwGroups[targetId] = group;
+      room.lwRejected[targetId] = false;
+    }
     broadcastRoomState(room);
   });
 
@@ -456,7 +745,7 @@ io.on('connection', (socket) => {
     const found = findPlayerInRoom(room, socket.id);
     if (!found || found.token === room.hostId || found.token === targetId) return;
 
-    const key = `${targetId}_${catIdx}`;
+    const key = room.gameType === 'lone-wolf' ? targetId : `${targetId}_${catIdx}`;
     if (room.vetoedKeys[key]) return;
 
     if (!room.vetoes[key]) room.vetoes[key] = [];
@@ -466,8 +755,12 @@ io.on('connection', (socket) => {
 
     const threshold = getVetoThreshold(room, targetId);
     if (room.vetoes[key].length >= threshold) {
-      room.rejected[key] = !room.rejected[key];
-      if (room.rejected[key]) delete room.dupGroups[key];
+      if (room.gameType === 'lone-wolf') {
+        room.lwRejected[targetId] = !room.lwRejected[targetId];
+      } else {
+        room.rejected[key] = !room.rejected[key];
+        if (room.rejected[key]) delete room.dupGroups[key];
+      }
       room.vetoedKeys[key] = true;
     }
     broadcastRoomState(room);
@@ -476,14 +769,13 @@ io.on('connection', (socket) => {
   socket.on('setDupGroup', ({ targetId, catIdx, group } = {}) => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (!room || room.phase !== 'VOTING') return;
+    if (!room || room.phase !== 'VOTING' || room.gameType !== 'lock-it-in') return;
     const found = findPlayerInRoom(room, socket.id);
     if (!found || found.token !== room.hostId) return;
 
     const key = `${targetId}_${catIdx}`;
-    if (!group) {
-      delete room.dupGroups[key];
-    } else {
+    if (!group) delete room.dupGroups[key];
+    else {
       room.dupGroups[key] = group;
       room.rejected[key] = false;
     }
@@ -497,14 +789,16 @@ io.on('connection', (socket) => {
     const found = findPlayerInRoom(room, socket.id);
     if (!found || found.token !== room.hostId) return;
 
-    calculateScores(room);
+    if (room.gameType === 'lone-wolf') {
+      calculateLoneWolfScores(room);
+      return;
+    }
+
+    calculateLockItInScores(room);
     if (room.currentRound >= room.totalRounds) {
       room.phase = 'GAMEOVER';
       broadcastRoomState(room);
-      Object.values(room.players).forEach(p => {
-        p.score = 0;
-        p.streak = 0;
-      });
+      resetPlayersForNewMatch(room);
     } else {
       room.phase = 'LEADERBOARD';
       broadcastRoomState(room);
@@ -519,12 +813,10 @@ io.on('connection', (socket) => {
     if (!found || found.token !== room.hostId) return;
 
     clearRoomIntervals(room);
-    Object.values(room.players).forEach(p => {
-      p.score = 0;
-      p.streak = 0;
-    });
+    resetPlayersForNewMatch(room);
     room.phase = 'LOBBY';
     room.currentRound = 0;
+    room.lwSuddenDeath = false;
     broadcastRoomState(room);
   });
 
@@ -535,12 +827,10 @@ io.on('connection', (socket) => {
     const found = findPlayerInRoom(room, socket.id);
     if (!found || found.token !== room.hostId) return;
 
-    Object.values(room.players).forEach(p => {
-      p.score = 0;
-      p.streak = 0;
-    });
+    resetPlayersForNewMatch(room);
     room.usedLetters = [];
     room.currentRound = 0;
+    room.lwSuddenDeath = false;
     broadcastRoomState(room);
   });
 
@@ -551,9 +841,7 @@ io.on('connection', (socket) => {
     const found = findPlayerInRoom(room, socket.id);
     if (found) {
       found.player.connected = false;
-      if (room.phase === 'LOBBY') {
-        delete room.players[found.token];
-      }
+      if (room.phase === 'LOBBY') delete room.players[found.token];
     }
     reassignHostIfNeeded(room);
     broadcastRoomState(room);
