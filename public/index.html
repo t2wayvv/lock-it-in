@@ -249,7 +249,13 @@
           <p class="hint" style="margin-top:10px;">Host 👑 picks a fresh prompt before every round.</p>
         </div>
 
-        <button class="host-only" onclick="socket.emit('startRound')" style="margin-top:18px;">Start Game</button>
+        <div id="letterPickWrap" class="host-only" style="margin-top:14px;">
+          <label for="hostLetterSelect" class="hint">Round letter (optional):</label>
+          <select id="hostLetterSelect" style="width:auto; margin-left:6px;">
+            <option value="">🎲 Random</option>
+          </select>
+        </div>
+        <button class="host-only" onclick="startRoundWithOptionalLetter()" style="margin-top:10px;">Start Game</button>
         <button class="secondary host-only" onclick="socket.emit('resetScores')">Reset All Scores & Lives</button>
 
         <div id="transferHostBox" class="host-only hidden" style="margin-top:12px;">
@@ -497,9 +503,10 @@
       document.getElementById('lobbyRoomCode').innerText = roomCode;
     });
 
-    function saveSettings(overrideLetters = null) {
+    function saveSettings(overrideLetters = null, overrideCategories = null) {
       if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
-      const categories = Array.from(document.querySelectorAll('.cat-edit-input')).map(i => i.value.trim()).filter(Boolean);
+      const domCategories = Array.from(document.querySelectorAll('.cat-edit-input')).map(i => i.value.trim()).filter(Boolean);
+      const categories = (Array.isArray(overrideCategories) ? overrideCategories : domCategories).slice(0, 10);
       socket.emit('updateSettings', {
         categories,
         roundTime: Number(document.getElementById('timerInput').value) || 60,
@@ -510,10 +517,18 @@
         lwRoundTime: Number(document.getElementById('lwTimerInput').value) || 6
       });
     }
-    function addBlankCategory() { saveSettings([...state.categories, 'Custom Category']); }
+    function addBlankCategory() {
+      if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
+      const current = Array.from(document.querySelectorAll('.cat-edit-input')).map(i => i.value.trim()).filter(Boolean);
+      const base = current.length ? current : [...state.categories];
+      if (base.length >= 10) return;
+      saveSettings(null, [...base, 'Custom Category']);
+    }
     function removeCategory(idx) {
       if (!state || state.hostId !== getRoomToken(activeRoomCode) || state.categories.length <= 1) return;
-      socket.emit('updateSettings', { categories: state.categories.filter((_, i) => i !== idx) });
+      const current = Array.from(document.querySelectorAll('.cat-edit-input')).map(i => i.value.trim()).filter(Boolean);
+      const base = current.length === state.categories.length ? current : [...state.categories];
+      saveSettings(null, base.filter((_, i) => i !== idx));
     }
     function toggleLetter(l) {
       if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
@@ -613,6 +628,8 @@
 
       if (state.phase === 'LOBBY') {
         document.getElementById('lobbyView').classList.remove('hidden');
+        const letterWrap = document.getElementById('letterPickWrap');
+        if (letterWrap) letterWrap.classList.toggle('hidden', state.gameType === 'lone-wolf');
         const hostPlayer = state.hostId ? state.players[state.hostId] : null;
         const hostAwayText = hostPlayer && hostPlayer.connected === false ? ' (away)' : '';
         document.getElementById('lobbyHostCaption').innerText = `Host: ${state.hostName || '---'}${hostAwayText}${isHost ? ' (You)' : ''}`;

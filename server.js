@@ -545,7 +545,6 @@ function calculateLoneWolfScores(room) {
   if (room.currentRound >= room.totalRounds) {
     room.phase = 'GAMEOVER';
     broadcastRoomState(room);
-    resetPlayersForNewMatch(room);
   } else {
     room.phase = 'LEADERBOARD';
     broadcastRoomState(room);
@@ -912,7 +911,6 @@ io.on('connection', (socket) => {
     if (room.currentRound >= room.totalRounds) {
       room.phase = 'GAMEOVER';
       broadcastRoomState(room);
-      resetPlayersForNewMatch(room);
     } else {
       room.phase = 'LEADERBOARD';
       broadcastRoomState(room);
