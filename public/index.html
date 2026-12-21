@@ -352,7 +352,13 @@
         <h2>Standings</h2>
         <div id="boardPodiumRow" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:12px 0;"></div>
         <div id="scoreList"></div>
-        <button id="nextRoundBtn" class="host-only" onclick="socket.emit('startRound')">Pick Next Prompt</button>
+        <div id="boardLetterPickWrap" class="host-only" style="margin-top:12px;">
+          <label for="boardLetterSelect" class="hint">Next round letter (optional):</label>
+          <select id="boardLetterSelect" style="width:auto; margin-left:6px;">
+            <option value="">🎲 Random</option>
+          </select>
+        </div>
+        <button id="nextRoundBtn" class="host-only" onclick="startNextRoundWithOptionalLetter()">Pick Next Prompt</button>
         <button class="secondary host-only" onclick="socket.emit('backToLobby')">Back to Lobby</button>
       </div>
 
@@ -409,6 +415,11 @@
       const pool = Array.isArray(allowedLetters) && allowedLetters.length ? allowedLetters : FULL_ALPHABET;
       sel.innerHTML = '<option value="">🎲 Random</option>' + pool.map(l => '<option value="' + l + '">' + l + '</option>').join('');
       if (prev && pool.includes(prev)) sel.value = prev;
+    }
+    function startNextRoundWithOptionalLetter() {
+      const sel = document.getElementById('boardLetterSelect');
+      const letter = sel ? sel.value : '';
+      socket.emit('startRound', letter ? { letter } : {});
     }
     function startRoundWithOptionalLetter() {
       const sel = document.getElementById('hostLetterSelect');
@@ -919,6 +930,9 @@
 
       if (state.phase === 'LEADERBOARD') {
         document.getElementById('boardView').classList.remove('hidden');
+        const boardLetterWrap = document.getElementById('boardLetterPickWrap');
+        if (boardLetterWrap) boardLetterWrap.classList.toggle('hidden', state.gameType === 'lone-wolf');
+        syncHostLetterSelect(state.allowedLetters);
         const sorted = [...players].sort((a, b) => (b.lives ?? 0) - (a.lives ?? 0) || b.score - a.score);
         const callout = state.streakCallout ? `<div class="hint" style="margin-bottom:8px;">${state.streakCallout}</div>` : '';
         const boardPodium = document.getElementById('boardPodiumRow');
