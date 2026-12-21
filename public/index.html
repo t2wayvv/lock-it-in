@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lock It In</title>
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem('lockItIn_theme');
+      if (savedTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --pill: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --gold: #fbbf24;
+      --danger: #f43f5e;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    }
+    :root[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --pill: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-ink: #ffffff;
+      --gold: #b45309;
+      --danger: #e11d48;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 16px; transition: background 0.18s ease, color 0.18s ease; }
+    .app { width: 100%; max-width: 640px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .top-group { display: flex; gap: 8px; align-items: center; }
+    .badge-chip { background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .icon-btn { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      animation: cardEnter 0.22s ease-out;
+    }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h1, h2, h3 { margin-top: 0; }
+    input, select, button { font-size: 16px; border-radius: 8px; border: none; padding: 12px; }
+    input, select { width: 100%; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); margin-top: 6px; }
+    input:focus, select:focus { outline: 2px solid var(--accent); }
+    button { background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; transition: transform 0.12s ease, background 0.15s ease; }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.98); }
+    button.danger { background: var(--danger); color: #fff; }
+    button.secondary { background: var(--pill); color: var(--text); }
+    button.veto-btn { background: #d97706; color: #fff; width: auto; margin: 0; padding: 6px 10px; font-size: 12px; }
+    button.veto-btn.voted { background: #b45309; border: 1px solid #fde68a; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .room-box { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-alt); border: 1px solid var(--border); padding: 12px; border-radius: 10px; margin-bottom: 14px; }
+    .room-code-text { font-size: 20px; font-weight: 900; letter-spacing: 2px; color: var(--accent); }
+    .room-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .room-actions button { width: auto; margin: 0; padding: 8px 12px; font-size: 13px; }
+    .join-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    @media (max-width: 520px) { .join-grid { grid-template-columns: 1fr; } }
+    .error-text { color: var(--danger); font-size: 14px; font-weight: 700; margin-top: 8px; }
+    .pill { display: inline-block; background: var(--pill); padding: 6px 12px; border-radius: 999px; margin: 4px; font-size: 14px; }
+    .pill.offline { opacity: 0.55; border: 1px dashed var(--muted); }
+    .streak-tag { display: inline-block; background: rgba(251, 146, 60, 0.2); border: 1px solid #fb923c; color: #ea580c; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-left: 6px; animation: flameBounce 1.1s infinite ease-in-out; }
+    :root:not([data-theme="light"]) .streak-tag { color: #fdba74; }
+    @keyframes flameBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.05); } }
+    .streak-banner { background: rgba(251, 146, 60, 0.16); border: 1px solid #fb923c; padding: 10px 12px; border-radius: 8px; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+    .veto-badge { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: rgba(217, 119, 6, 0.22); color: #d97706; border: 1px solid #d97706; }
+    .countdown-box { text-align: center; padding: 24px 12px; }
+    .countdown-num { font-size: 84px; font-weight: 900; color: var(--gold); line-height: 1; margin: 12px 0; animation: countPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes countPop { 0% { transform: scale(1.45); opacity: 0.3; } 100% { transform: scale(1); opacity: 1; } }
+    .big-letter { font-size: 64px; font-weight: 900; color: var(--accent); text-align: center; line-height: 1; animation: letterSlam 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes letterSlam { 0% { transform: scale(0.35) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.12) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+    .timer { font-size: 26px; font-weight: 800; text-align: center; color: var(--gold); margin-bottom: 8px; }
+    .timer.urgent { color: var(--danger); animation: timerPulse 0.65s infinite alternate; }
+    @keyframes timerPulse { 0% { transform: scale(1); } 100% { transform: scale(1.16); } }
+    .shake-card { animation: stopShake 0.35s ease; }
+    @keyframes stopShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+    .stop-alert { background: var(--danger); color: #fff; text-align: center; padding: 10px; border-radius: 8px; font-weight: 800; margin-bottom: 12px; }
+    .pack-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pack-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; background: var(--surface-alt); color: var(--accent); border: 1px solid var(--border); }
+    .cat-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+    .cat-row input { flex: 1; }
+    .cat-row select { width: 42px; padding: 12px 6px; cursor: pointer; text-align: center; }
+    .cat-row button { width: auto; margin-top: 6px; padding: 12px 14px; }
+    .add-bar { display: flex; gap: 8px; margin-top: 8px; }
+    .add-bar select { flex: 1; }
+    .add-bar button { width: auto; margin-top: 6px; white-space: nowrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .letter-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .letter-chip { width: 32px; height: 32px; margin: 0; padding: 0; font-size: 13px; font-weight: 800; border-radius: 6px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+    .letter-chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .vote-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .vote-item.rejected { opacity: 0.6; border-color: var(--danger); }
+    .vote-item.rejected .ans-text { text-decoration: line-through; }
+    .vote-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .vote-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; }
+    .dup-select { width: auto; margin: 0; padding: 5px 8px; font-size: 13px; }
+    .badge-pts { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--surface); color: var(--accent); }
+    .badge-pts.dup { color: var(--gold); }
+    .badge-pts.zero { color: var(--danger); }
+    .podium-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; align-items: end; }
+    .podium-spot { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 12px 8px; text-align: center; }
+    .podium-spot.rank-1 { border-color: var(--gold); padding-top: 18px; }
+    .podium-medal { font-size: 22px; }
+    .podium-name { font-weight: 800; margin: 4px 0; font-size: 15px; word-break: break-word; }
+    .podium-pts { color: var(--accent); font-weight: 800; font-size: 14px; }
+    .podium-winner { text-align: center; padding: 16px; background: var(--surface-alt); border: 2px solid var(--gold); border-radius: 12px; margin-bottom: 16px; }
+    .hidden { display: none; }
+    .hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="top-group">
+        <div id="roomBadge" class="badge-chip hidden">Room ----</div>
+        <div id="roundBadge" class="badge-chip hidden">Round 1 of 5</div>
+      </div>
+      <div class="top-group">
+        <button id="themeBtn" class="icon-btn" onclick="toggleTheme()">☀️ Light</button>
+        <button id="muteBtn" class="icon-btn" onclick="toggleMute()">🔊 Sound On</button>
+      </div>
+    </div>
+
+    <div id="joinScreen" class="card">
+      <h1>Lock It In</h1>
+      <p class="hint">Create a room for your group or enter a room code / invite link.</p>
+      <label>Your Name</label>
+      <input id="nameInput" placeholder="Your name..." maxlength="18" />
+
+      <div class="join-grid">
+        <div>
+          <label>Room Code (to join)</label>
+          <input id="roomCodeInput" placeholder="e.g. K7M2" maxlength="6" style="text-transform: uppercase;" />
+        </div>
+        <div style="display:flex; flex-direction:column; justify-content:flex-end;">
+          <button onclick="joinExistingRoom()">Join Room</button>
+        </div>
+      </div>
+
+      <button class="secondary" onclick="createNewRoom()" style="margin-top: 12px;">Create New Room & Invite Link</button>
+      <div id="roomErrorMsg" class="error-text hidden"></div>
+    </div>
+
+    <div id="gameScreen" class="hidden">
+      <div id="lobbyView" class="card hidden">
+        <div class="room-box">
+          <div>
+            <div class="hint" style="margin:0;">Room Code</div>
+            <div id="lobbyRoomCode" class="room-code-text">----</div>
+          </div>
+          <div class="room-actions">
+            <button class="secondary" onclick="copyInviteLink()">Copy Invite Link</button>
+            <button class="secondary" onclick="copyRoomCode()">Copy Code</button>
+          </div>
+        </div>
+
+        <h2>Lobby</h2>
+        <div id="playerList"></div>
+
+        <hr />
+        <h3>Categories</h3>
+        <div id="packBar" class="pack-bar">
+          <button class="pack-btn" onclick="applyPack('classic')">Classic 5</button>
+          <button class="pack-btn" onclick="applyPack('naija')">Naija / Afro</button>
+          <button class="pack-btn" onclick="applyPack('euro')">Euro / Global</button>
+          <button class="pack-btn" onclick="applyPack('pop')">Pop Culture</button>
+          <button class="pack-btn" onclick="applyPack('party')">Party / Chaos</button>
+          <button class="pack-btn" onclick="applyPack('everyday')">Everyday</button>
+        </div>
+
+        <div id="categoryEditor"></div>
+
+        <div id="hostAddControls">
+          <div class="add-bar">
+            <select id="presetDropdown" onchange="addFromDropdown()">
+              <option value="">+ Add from category list...</option>
+            </select>
+            <button class="secondary" onclick="addBlankCategory()">+ Custom</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Total Rounds</label>
+            <input id="roundsInput" type="number" min="1" max="20" value="5" onchange="saveSettings()" />
+          </div>
+          <div>
+            <label>Seconds / Round</label>
+            <input id="timerInput" type="number" min="15" max="300" value="60" onchange="saveSettings()" />
+          </div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <label>Allowed Letters <span class="hint">(tap to toggle)</span></label>
+          <div id="letterGrid" class="letter-grid"></div>
+        </div>
+
+        <button onclick="socket.emit('startRound')" style="margin-top: 18px;">Start Game</button>
+        <button class="secondary" onclick="socket.emit('resetScores')">Reset All Scores</button>
+      </div>
+
+      <div id="countdownView" class="card hidden">
+        <div class="countdown-box">
+          <div class="hint" style="font-weight:700;">GET READY — LETTER IS</div>
+          <div class="big-letter" id="countdownLetter">A</div>
+          <div class="countdown-num" id="countdownNum">3</div>
+          <div class="hint">Round starts as soon as the countdown hits zero!</div>
+        </div>
+      </div>
+
+      <div id="playView" class="card hidden">
+        <div id="stopWarningBanner" class="stop-alert hidden"></div>
+        <div class="timer" id="timerDisplay">60s</div>
+        <div class="hint" style="text-align:center; font-weight:700;">YOUR LETTER IS</div>
+        <div class="big-letter" id="letterDisplay">A</div>
+        <div id="answerInputs" style="margin-top: 16px;"></div>
+        <button id="callStopBtn" class="danger" onclick="callStop()" style="margin-top: 18px;">LOCK IT IN! (8s WARNING)</button>
+      </div>
+
+      <div id="voteView" class="card hidden">
+        <h2 id="stopBanner">Round Over!</h2>
+        <div id="streakCalloutBanner" class="streak-banner hidden"></div>
+        <p id="voteInstructions" class="hint"></p>
+        <div id="votingList"></div>
+        <button id="confirmScoresBtn" onclick="socket.emit('finishVoting')">Confirm & Award Points</button>
+      </div>
+
+      <div id="boardView" class="card hidden">
+        <h2>Round Standings</h2>
+        <div id="roundPodium" class="podium-grid"></div>
+        <h3>All Players</h3>
+        <div id="scoreList"></div>
+        <button id="nextRoundBtn" onclick="socket.emit('startRound')">Start Next Round</button>
+        <button class="secondary" onclick="socket.emit('backToLobby')">Back to Lobby</button>
+      </div>
+
+      <div id="gameOverView" class="card hidden">
+        <div class="podium-winner">
+          <div style="font-size:14px; color:var(--gold); font-weight:700;">🏆 FINAL CHAMPION 🏆</div>
+          <h1 id="winnerName" style="margin: 6px 0;">Player</h1>
+          <div id="winnerScore" style="color:var(--accent); font-weight:800;">0 pts</div>
+          <div class="hint" style="margin-top:6px;">Scores auto-reset to 0 for the next game!</div>
+        </div>
+        <h3>Final Leaderboard</h3>
+        <div id="finalScoreList"></div>
+        <button onclick="socket.emit('startRound')">Play Again (Same Settings)</button>
+        <button class="secondary" onclick="socket.emit('backToLobby')">Back to Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let state = null;
+    let joined = false;
+    let activeRoomCode = '';
+    let muted = false;
+    let lastFinalStandings = [];
+
+    const THEME_KEY = 'lockItIn_theme';
+    const STORAGE_NAME_KEY = 'lockItIn_playerName';
+
+    function syncThemeButton() {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      document.getElementById('themeBtn').innerText = isLight ? '🌙 Dark' : '☀️ Light';
+    }
+
+    function toggleTheme() {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      if (isLight) {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem(THEME_KEY, 'dark');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+        localStorage.setItem(THEME_KEY, 'light');
+      }
+      syncThemeButton();
+    }
+    syncThemeButton();
+
+    function getRoomToken(code) {
+      const key = `lockItIn_token_${code}`;
+      let token = localStorage.getItem(key);
+      if (!token) {
+        token = 'p_' + Math.random().toString(36).slice(2, 12) + '_' + Date.now().toString(36);
+        localStorage.setItem(key, token);
+      }
+      return token;
+    }
+
+    function getUrlRoomCode() {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    }
+
+    function setUrlRoomCode(code) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', code);
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    const savedName = localStorage.getItem(STORAGE_NAME_KEY) || '';
+    if (savedName) document.getElementById('nameInput').value = savedName;
+
+    const urlRoom = getUrlRoomCode();
+    if (urlRoom) document.getElementById('roomCodeInput').value = urlRoom;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function unlockAudio() {
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    document.addEventListener('pointerdown', unlockAudio, { passive: true });
+    document.addEventListener('keydown', unlockAudio, { passive: true });
+
+    function playTone(freq, duration, type = 'sine', delay = 0) {
+      if (muted) return;
+      unlockAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function playCountdownBeep(finalGo = false) { playTone(finalGo ? 1046.5 : 660, finalGo ? 0.22 : 0.1, finalGo ? 'triangle' : 'sine', 0); }
+    function playTickSound() { playTone(880, 0.08, 'sine'); }
+    function playStopAlarm() { playTone(520, 0.15, 'sawtooth', 0); playTone(380, 0.25, 'sawtooth', 0.16); }
+    function playFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, i === 3 ? 0.4 : 0.15, 'triangle', i * 0.15));
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      unlockAudio();
+      document.getElementById('muteBtn').innerText = muted ? '🔇 Muted' : '🔊 Sound On';
+      if (!muted) playTone(740, 0.08, 'sine');
+    }
+
+    function showRoomError(msg) {
+      const el = document.getElementById('roomErrorMsg');
+      el.innerText = msg;
+      el.classList.remove('hidden');
+    }
+
+    function createNewRoom() {
+      const name = (document.getElementById('nameInput').value.trim() || 'Host');
+      localStorage.setItem(STORAGE_NAME_KEY, name);
+      document.getElementById('roomErrorMsg').classList.add('hidden');
+      unlockAudio();
+      socket.emit('createRoom', { name, token: getRoomToken('NEW') });
+    }
+
+    function joinExistingRoom() {
+      const name = (document.getElementById('nameInput').value.trim() || 'Player');
+      const code = document.getElementById('roomCodeInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!code) return showRoomError('Enter a room code first.');
+      localStorage.setItem(STORAGE_NAME_KEY, name);
+      document.getElementById('roomErrorMsg').classList.add('hidden');
+      unlockAudio();
+      socket.emit('joinGame', { roomCode: code, name, token: getRoomToken(code) });
+    }
+
+    function getInviteLink() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', activeRoomCode);
+      return url.toString();
+    }
+
+    function copyInviteLink() {
+      navigator.clipboard?.writeText(getInviteLink()).catch(() => {});
+      alert(`Invite link copied:\n${getInviteLink()}`);
+    }
+
+    function copyRoomCode() {
+      navigator.clipboard?.writeText(activeRoomCode).catch(() => {});
+      alert(`Room code copied: ${activeRoomCode}`);
+    }
+
+    socket.on('connect', () => {
+      const currentSavedName = localStorage.getItem(STORAGE_NAME_KEY);
+      const codeToRejoin = activeRoomCode || getUrlRoomCode();
+      if (currentSavedName && codeToRejoin && joined) {
+        socket.emit('joinGame', { roomCode: codeToRejoin, name: currentSavedName, token: getRoomToken(codeToRejoin) });
+      }
+    });
+
+    socket.on('roomError', (msg) => showRoomError(msg));
+
+    socket.on('sessionReady', ({ roomCode, playerToken, name }) => {
+      activeRoomCode = roomCode;
+      localStorage.setItem(`lockItIn_token_${roomCode}`, playerToken);
+      localStorage.setItem(STORAGE_NAME_KEY, name);
+      setUrlRoomCode(roomCode);
+      joined = true;
+      document.getElementById('joinScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('roomBadge').classList.remove('hidden');
+      document.getElementById('roomBadge').innerText = `Room ${roomCode}`;
+      document.getElementById('lobbyRoomCode').innerText = roomCode;
+    });
+
+    const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const CATEGORY_PACKS = {
+      classic: ["Boy's Name", "Girl's Name", "Animal", "Food", "Country or City"],
+      naija: ["Nigerian / African Dish", "Afrobeats Artist or Song", "Naija Slang / Pidgin", "Nollywood Actor or Movie", "City in Nigeria / Africa"],
+      euro: ["European City or Landmark", "Football Club or Player", "Supermarket or Brand", "European Food or Drink", "Capital City"],
+      pop: ["Movie or TV Show", "Song or Musician", "Celebrity / Famous Person", "Fictional Character", "App or Website"],
+      party: ["Excuse for Being Late", "Bad Habit", "Superpower", "Thing You Shouldn't Touch", "Worst Gift"],
+      everyday: ["Thing in a Kitchen", "Clothing or Accessory", "Brand or Company", "Job / Occupation", "Drink / Beverage"]
+    };
+    const PRESET_CATEGORIES = [
+      "Boy's Name", "Girl's Name", "Animal", "Food", "Country or City",
+      "Nigerian / African Dish", "Afrobeats Artist or Song", "Naija Slang / Pidgin",
+      "Nollywood Actor or Movie", "City in Nigeria / Africa",
+      "European City or Landmark", "Football Club or Player", "Supermarket or Brand",
+      "European Food or Drink", "Capital City", "Movie or TV Show", "Song or Musician",
+      "Celebrity / Famous Person", "Brand or Company", "Drink / Beverage",
+      "Clothing or Accessory", "Sport or Game", "Thing in a Kitchen", "Thing in a Bathroom",
+      "Job / Occupation", "Car or Vehicle", "Body Part", "School Subject",
+      "Historical Figure", "Fictional Character", "Color or Shape", "Fruit or Vegetable",
+      "Book or Author", "App or Website", "Excuse for Being Late", "Bad Habit",
+      "Superpower", "Thing You Shouldn't Touch", "Worst Gift"
+    ];
+
+    document.getElementById('presetDropdown').innerHTML =
+      '<option value="">+ Add from category list...</option>' +
+      PRESET_CATEGORIES.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+
+    function buildRowOptions(currentCat) {
+      return '<option value="">▾</option>' + PRESET_CATEGORIES.map(c =>
+        `<option value="${c.replace(/"/g, '&quot;')}" ${c === currentCat ? 'selected' : ''}>${c}</option>`
+      ).join('');
+    }
+
+    function getCurrentAnswers() {
+      const answers = {};
+      if (!state) return answers;
+      state.categories.forEach((_, idx) => {
+        const el = document.getElementById(`ans_${idx}`);
+        if (el) answers[idx] = el.value;
+      });
+      return answers;
+    }
+    function syncAnswers() { socket.emit('syncAnswers', getCurrentAnswers()); }
+    function callStop() { socket.emit('callStop', getCurrentAnswers()); }
+
+    function saveSettings(overrideLetters = null) {
+      const categories = Array.from(document.querySelectorAll('.cat-edit-input')).map(i => i.value.trim()).filter(Boolean);
+      const roundTime = Number(document.getElementById('timerInput').value) || 60;
+      const totalRounds = Number(document.getElementById('roundsInput').value) || 5;
+      socket.emit('updateSettings', { categories, roundTime, totalRounds, allowedLetters: overrideLetters || state.allowedLetters });
+    }
+    function toggleLetter(letter) {
+      if (state.hostId !== getRoomToken(activeRoomCode)) return;
+      const exists = state.allowedLetters.includes(letter);
+      if (exists && state.allowedLetters.length <= 1) return;
+      const updated = exists ? state.allowedLetters.filter(l => l !== letter) : [...state.allowedLetters, letter].sort();
+      saveSettings(updated);
+    }
+    function applyPack(packKey) {
+      socket.emit('updateSettings', { categories: [...CATEGORY_PACKS[packKey]], roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
+    function swapCategory(index, newVal) {
+      if (!newVal) return;
+      const updated = [...state.categories];
+      updated[index] = newVal;
+      socket.emit('updateSettings', { categories: updated, roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
+    function addFromDropdown() {
+      const select = document.getElementById('presetDropdown');
+      if (!select.value) return;
+      const updated = [...state.categories, select.value];
+      select.value = '';
+      socket.emit('updateSettings', { categories: updated, roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
+    function addBlankCategory() {
+      const updated = [...state.categories, 'Custom Category'];
+      socket.emit('updateSettings', { categories: updated, roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
+    function removeCategory(index) {
+      if (state.categories.length <= 1) return;
+      const updated = state.categories.filter((_, idx) => idx !== index);
+      socket.emit('updateSettings', { categories: updated, roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
+    function streakBadge(streak) { return (!streak || streak < 2) ? '' : `<span class="streak-tag">🔥 ${streak}x</span>`; }
+    function getClientVetoThreshold(targetId) {
+      const eligible = Object.values(state.players).filter(p => p.connected !== false && p.id !== state.hostId && p.id !== targetId).length;
+      return eligible <= 1 ? 1 : Math.min(4, Math.ceil(eligible / 2));
+    }
+    function updateTimerVisuals(timeLeft) {
+      const timerEl = document.getElementById('timerDisplay');
+      timerEl.innerText = `${timeLeft}s`;
+      timerEl.classList.toggle('urgent', timeLeft <= 8 && timeLeft > 0);
+    }
+
+    socket.on('countdownTick', ({ count }) => {
+      playCountdownBeep(false);
+      const numEl = document.getElementById('countdownNum');
+      numEl.innerText = count;
+      numEl.style.animation = 'none';
+      void numEl.offsetWidth;
+      numEl.style.animation = 'countPop 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+    });
+    socket.on('timerTick', ({ timeLeft }) => {
+      updateTimerVisuals(timeLeft);
+      if (timeLeft <= 8 && timeLeft > 0) playTickSound();
+    });
+    socket.on('stopTriggered', ({ stopperName, timeLeft }) => {
+      playStopAlarm();
+      updateTimerVisuals(timeLeft);
+      const playCard = document.getElementById('playView');
+      playCard.classList.remove('shake-card');
+      void playCard.offsetWidth;
+      playCard.classList.add('shake-card');
+      const banner = document.getElementById('stopWarningBanner');
+      banner.innerText = `🚨 ${stopperName} locked it in! ${timeLeft} seconds left!`;
+      banner.classList.remove('hidden');
+      const stopBtn = document.getElementById('callStopBtn');
+      stopBtn.disabled = true;
+      stopBtn.innerText = 'LOCKED IN — FINISH YOUR WORD!';
+    });
+
+    socket.on('stateUpdate', (newState) => {
+      const prevPhase = state ? state.phase : null;
+      state = newState;
+      if (!joined) return;
+
+      activeRoomCode = state.roomCode || activeRoomCode;
+      document.getElementById('roomBadge').innerText = `Room ${activeRoomCode}`;
+      document.getElementById('lobbyRoomCode').innerText = activeRoomCode;
+
+      ['lobbyView', 'countdownView', 'playView', 'voteView', 'boardView', 'gameOverView'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      const myToken = getRoomToken(activeRoomCode);
+      const players = Object.values(state.players);
+      const isHost = state.hostId === myToken;
+      const me = state.players[myToken];
+
+      const roundBadge = document.getElementById('roundBadge');
+      if (state.phase === 'LOBBY') roundBadge.classList.add('hidden');
+      else {
+        roundBadge.classList.remove('hidden');
+        roundBadge.innerText = `Round ${state.currentRound} of ${state.totalRounds}`;
+      }
+
+      if (state.phase === 'LOBBY') {
+        document.getElementById('lobbyView').classList.remove('hidden');
+        document.getElementById('playerList').innerHTML = players
+          .map(p => `<span class="pill ${p.connected === false ? 'offline' : ''}">${p.name}${p.id === state.hostId ? ' 👑' : ''} (${p.score} pts)${streakBadge(p.streak)}</span>`).join('');
+        document.getElementById('letterGrid').innerHTML = FULL_ALPHABET.map(l =>
+          `<button type="button" class="letter-chip ${state.allowedLetters.includes(l) ? 'active' : ''}" onclick="toggleLetter('${l}')">${l}</button>`
+        ).join('');
+        if (isHost) {
+          document.getElementById('packBar').classList.remove('hidden');
+          document.getElementById('hostAddControls').classList.remove('hidden');
+          if (!document.activeElement || !document.activeElement.classList.contains('cat-edit-input')) {
+            document.getElementById('categoryEditor').innerHTML = state.categories.map((cat, idx) => `
+              <div class="cat-row">
+                <input class="cat-edit-input" value="${cat.replace(/"/g, '&quot;')}" onchange="saveSettings()" />
+                <select onchange="swapCategory(${idx}, this.value)">${buildRowOptions(cat)}</select>
+                <button class="danger" onclick="removeCategory(${idx})">✕</button>
+              </div>
+            `).join('');
+          }
+          document.getElementById('timerInput').disabled = false;
+          document.getElementById('roundsInput').disabled = false;
+          document.querySelectorAll('#lobbyView > button').forEach(btn => btn.classList.remove('hidden'));
+        } else {
+          document.getElementById('packBar').classList.add('hidden');
+          document.getElementById('hostAddControls').classList.add('hidden');
+          document.getElementById('categoryEditor').innerHTML = state.categories.map(cat => `<div class="pill" style="display:block; margin:6px 0;">${cat}</div>`).join('');
+          document.getElementById('timerInput').disabled = true;
+          document.getElementById('roundsInput').disabled = true;
+          document.querySelectorAll('#lobbyView > button').forEach(btn => btn.classList.add('hidden'));
+        }
+        document.getElementById('timerInput').value = state.roundTime;
+        document.getElementById('roundsInput').value = state.totalRounds;
+      }
+
+      if (state.phase === 'COUNTDOWN') {
+        document.getElementById('countdownView').classList.remove('hidden');
+        document.getElementById('countdownLetter').innerText = state.currentLetter;
+        document.getElementById('countdownNum').innerText = state.countdownLeft;
+      }
+
+      if (state.phase === 'PLAYING') {
+        document.getElementById('playView').classList.remove('hidden');
+        updateTimerVisuals(state.timeLeft);
+        document.getElementById('letterDisplay').innerText = state.currentLetter;
+        if (prevPhase !== 'PLAYING') {
+          if (prevPhase === 'COUNTDOWN') playCountdownBeep(true);
+          document.getElementById('stopWarningBanner').classList.add('hidden');
+          document.getElementById('playView').classList.remove('shake-card');
+          const stopBtn = document.getElementById('callStopBtn');
+          stopBtn.disabled = false;
+          stopBtn.innerText = 'LOCK IT IN! (8s WARNING)';
+          const existingAnswers = (me && me.answers) ? me.answers : {};
+          document.getElementById('answerInputs').innerHTML = state.categories.map((cat, idx) => `
+            <div style="margin-bottom: 12px;">
+              <label style="font-weight:600;">${cat}</label>
+              <input id="ans_${idx}" value="${(existingAnswers[idx] || '').replace(/"/g, '&quot;')}" placeholder="${state.currentLetter}..." oninput="syncAnswers()" autocomplete="off" />
+            </div>
+          `).join('');
+        }
+      }
+
+      if (state.phase === 'VOTING') {
+        document.getElementById('voteView').classList.remove('hidden');
+        document.getElementById('stopBanner').innerText = state.stoppedBy || 'Round Over!';
+        const calloutEl = document.getElementById('streakCalloutBanner');
+        if (state.streakCallout) { calloutEl.innerText = state.streakCallout; calloutEl.classList.remove('hidden'); }
+        else calloutEl.classList.add('hidden');
+        document.getElementById('voteInstructions').innerHTML = isHost
+          ? `Letter: <strong>${state.currentLetter}</strong> — Reject invalid answers or group duplicates. Players can veto your ruling (cap 4).`
+          : `Letter: <strong>${state.currentLetter}</strong> — Host 👑 reviews answers; tap <strong>Veto</strong> to challenge (cap 4).`;
+
+        let html = '';
+        state.categories.forEach((cat, idx) => {
+          const matchCounts = {}, playerMatchKeys = {};
+          players.forEach(p => {
+            const norm = (p.answers[idx] || '').trim().toLowerCase();
+            const key = `${p.id}_${idx}`;
+            if (norm && !state.rejected[key]) {
+              const grp = state.dupGroups[key];
+              const mKey = grp ? `GROUP_${grp}` : `TEXT_${norm}`;
+              playerMatchKeys[p.id] = mKey;
+              matchCounts[mKey] = (matchCounts[mKey] || 0) + 1;
+            }
+          });
+          html += `<h3 style="margin-top:16px; color:var(--accent);">${cat}</h3>`;
+          players.forEach(p => {
+            const ans = (p.answers[idx] || '').trim();
+            const key = `${p.id}_${idx}`;
+            const isRejected = !!state.rejected[key] || !ans;
+            const grp = state.dupGroups[key] || '';
+            const vetoList = (state.vetoes && state.vetoes[key]) ? state.vetoes[key] : [];
+            const wasVetoed = !!(state.vetoedKeys && state.vetoedKeys[key]);
+            const threshold = getClientVetoThreshold(p.id);
+            const iVetoed = vetoList.includes(myToken);
+            let pts = 0, isDup = false;
+            if (!isRejected && playerMatchKeys[p.id]) {
+              isDup = matchCounts[playerMatchKeys[p.id]] > 1;
+              pts = isDup ? 5 : 10;
+            }
+            const ptsBadge = isRejected ? `<span class="badge-pts zero">0 pts</span>` : `<span class="badge-pts ${isDup ? 'dup' : ''}">+${pts} pts${isDup ? ' (Same)' : ''}</span>`;
+            const vetoStatus = wasVetoed ? `<span class="veto-badge">VETOED</span>` : (vetoList.length > 0 ? `<span class="veto-badge">${vetoList.length}/${threshold} Vetoes</span>` : '');
+            const hostControls = (isHost && ans) ? `
+              <select class="dup-select" onchange="socket.emit('setDupGroup', { targetId: '${p.id}', catIdx: ${idx}, group: this.value })">
+                <option value="" ${grp === '' ? 'selected' : ''}>Unique</option>
+                <option value="A" ${grp === 'A' ? 'selected' : ''}>Same A</option>
+                <option value="B" ${grp === 'B' ? 'selected' : ''}>Same B</option>
+                <option value="C" ${grp === 'C' ? 'selected' : ''}>Same C</option>
+              </select>
+              <button class="vote-btn ${isRejected ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}', catIdx: ${idx} })">${isRejected ? 'Accept' : 'Reject'}</button>
+            ` : '';
+            const playerVetoBtn = (!isHost && p.id !== myToken && ans && !wasVetoed) ? `
+              <button class="veto-btn ${iVetoed ? 'voted' : ''}" onclick="socket.emit('toggleVeto', { targetId: '${p.id}', catIdx: ${idx} })">${iVetoed ? `Vetoed (${vetoList.length}/${threshold})` : `Veto (${vetoList.length}/${threshold})`}</button>
+            ` : '';
+            html += `<div class="vote-item ${isRejected ? 'rejected' : ''}"><div><strong>${p.name}</strong>${streakBadge(p.streak)}: <span class="ans-text">${ans || '<em>(blank)</em>'}</span></div><div class="vote-controls">${ptsBadge}${vetoStatus}${hostControls}${playerVetoBtn}</div></div>`;
+          });
+        });
+        document.getElementById('votingList').innerHTML = html;
+        document.getElementById('confirmScoresBtn').style.display = isHost ? 'block' : 'none';
+      }
+
+      if (state.phase === 'LEADERBOARD') {
+        document.getElementById('boardView').classList.remove('hidden');
+        const sorted = [...players].sort((a, b) => b.score - a.score);
+        lastFinalStandings = sorted.map(p => ({ name: p.name, score: p.score, streak: p.streak || 0 }));
+        const podiumOrder = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+        const rankMeta = { 0: { medal: '🥇', cls: 'rank-1' }, 1: { medal: '🥈', cls: 'rank-2' }, 2: { medal: '🥉', cls: 'rank-3' } };
+        document.getElementById('roundPodium').innerHTML = podiumOrder.map(p => {
+          const meta = rankMeta[sorted.indexOf(p)] || { medal: '🏅', cls: '' };
+          return `<div class="podium-spot ${meta.cls}"><div class="podium-medal">${meta.medal}</div><div class="podium-name">${p.name}</div><div class="podium-pts">${p.score} pts</div>${streakBadge(p.streak)}</div>`;
+        }).join('');
+        document.getElementById('scoreList').innerHTML = sorted.map((p, i) => `<div class="vote-item"><span><strong>#${i + 1} ${p.name}</strong>${streakBadge(p.streak)}</span><span style="color:var(--accent); font-weight:800;">${p.score} pts</span></div>`).join('');
+        document.getElementById('nextRoundBtn').innerText = `Start Round ${state.currentRound + 1} of ${state.totalRounds}`;
+        document.querySelectorAll('#boardView button').forEach(btn => { btn.style.display = isHost ? 'block' : 'none'; });
+      }
+
+      if (state.phase === 'GAMEOVER') {
+        if (prevPhase !== 'GAMEOVER') playFanfare();
+        document.getElementById('gameOverView').classList.remove('hidden');
+        const standings = (prevPhase !== 'GAMEOVER' || lastFinalStandings.length === 0)
+          ? [...players].sort((a, b) => b.score - a.score).map(p => ({ name: p.name, score: p.score, streak: p.streak || 0 }))
+          : lastFinalStandings;
+        if (prevPhase !== 'GAMEOVER') lastFinalStandings = standings;
+        const topScore = standings[0]?.score || 0;
+        const winners = standings.filter(p => p.score === topScore).map(p => p.name).join(' & ');
+        document.getElementById('winnerName').innerText = winners || 'No one';
+        document.getElementById('winnerScore').innerText = `${topScore} pts`;
+        document.getElementById('finalScoreList').innerHTML = standings.map((p, i) => `<div class="vote-item"><span><strong>#${i + 1} ${p.name}</strong>${streakBadge(p.streak)}</span><span style="color:var(--accent); font-weight:800;">${p.score} pts</span></div>`).join('');
+        document.querySelectorAll('#gameOverView button').forEach(btn => { btn.style.display = isHost ? 'block' : 'none'; });
+      }
+    });
+  </script>
+</body>
+</html>

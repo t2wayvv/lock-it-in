@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: lock-it-in
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
