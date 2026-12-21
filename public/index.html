@@ -79,6 +79,11 @@
     .error-text { color: var(--danger); font-size: 14px; font-weight: 700; margin-top: 8px; }
     .hidden { display: none; }
     .hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+    .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    @media (max-width: 560px) { .rules-grid { grid-template-columns: 1fr; } }
+    .rules-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.45; }
+    .rules-box h4 { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
+    .rules-box ul { margin: 0; padding-left: 16px; color: var(--muted); }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
   </style>
 </head>
@@ -93,6 +98,7 @@
       </div>
       <div class="top-group">
         <button id="themeBtn" class="icon-btn" onclick="toggleTheme()">☀️ Light</button>
+        <button id="rulesBtn" class="icon-btn" onclick="toggleRules()">❓ Rules</button>
         <button id="muteBtn" class="icon-btn" onclick="toggleMute()">🔊 Sound On</button>
       </div>
     </div>
@@ -100,6 +106,31 @@
     <div id="hostNoticeBanner" class="notice-banner hidden">
       <span id="hostNoticeText"></span>
       <button type="button" onclick="dismissHostNotice()">Dismiss</button>
+    </div>
+
+    <div id="rulesPanel" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">How to Play</h3>
+        <button type="button" class="secondary" style="width:auto; margin:0; padding:4px 10px; font-size:12px;" onclick="toggleRules()">Close</button>
+      </div>
+      <div class="rules-grid">
+        <div class="rules-box">
+          <h4>🔤 Lock It In</h4>
+          <ul>
+            <li>A random letter drops—fill every category with a word starting with that letter.</li>
+            <li>Finish first? Hit <strong>LOCK IT IN!</strong> to trigger an <strong>8s countdown</strong> for everyone else.</li>
+            <li><strong>10 pts</strong> for unique answers, <strong>5 pts</strong> for matches, <strong>0</strong> if blank or vetoed.</li>
+          </ul>
+        </div>
+        <div class="rules-box">
+          <h4>🐺 Lone Wolf</h4>
+          <ul>
+            <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
+            <li><strong>Knockout:</strong> Match someone (or miss a Trap prompt) and lose a ❤️. Last wolf standing wins!</li>
+            <li><strong>Points Race:</strong> Every unique answer earns <strong>10 pts</strong>. Highest score wins.</li>
+          </ul>
+        </div>
+      </div>
     </div>
 
     <div id="joinScreen" class="card">
@@ -131,6 +162,25 @@
       </div>
       <button class="secondary" onclick="createNewRoom()" style="margin-top:12px;">Create New Room & Invite Link</button>
       <div id="roomErrorMsg" class="error-text hidden"></div>
+      <hr />
+      <div class="rules-grid">
+        <div class="rules-box">
+          <h4>🔤 Lock It In</h4>
+          <ul>
+            <li>Fill categories starting with the round letter before time runs out.</li>
+            <li>Hit <strong>LOCK IT IN!</strong> for an 8s warning.</li>
+            <li><strong>10 pts</strong> unique • <strong>5 pts</strong> shared.</li>
+          </ul>
+        </div>
+        <div class="rules-box">
+          <h4>🐺 Lone Wolf</h4>
+          <ul>
+            <li>Give an answer <strong>no one else</strong> picks.</li>
+            <li>Matches cost a ❤️ in Knockout or 0 pts in Points Race.</li>
+            <li>Watch out for ⚠️ <strong>Trap Prompts</strong>!</li>
+          </ul>
+        </div>
+      </div>
     </div>
 
     <div id="gameScreen" class="hidden" data-is-host="false">
@@ -352,6 +402,9 @@
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(audioCtx.currentTime + delay); osc.stop(audioCtx.currentTime + delay + dur);
+    }
+    function toggleRules() {
+      document.getElementById("rulesPanel").classList.toggle("hidden");
     }
     function toggleMute() { muted = !muted; document.getElementById('muteBtn').innerText = muted ? '🔇 Muted' : '🔊 Sound On'; }
 
