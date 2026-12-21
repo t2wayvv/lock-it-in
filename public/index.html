@@ -31,6 +31,8 @@
     .top-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .badge-chip { background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--accent); }
     .icon-btn { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .notice-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(251, 191, 36, 0.16); border: 1px solid var(--gold); color: var(--text); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+    .notice-banner button { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; background: var(--pill); color: var(--text); }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
     h1, h2, h3 { margin-top: 0; }
     input, select, button { font-size: 16px; border-radius: 8px; border: none; padding: 12px; }
@@ -40,6 +42,7 @@
     button.secondary { background: var(--pill); color: var(--text); }
     button.veto-btn { background: #d97706; color: #fff; width: auto; margin: 0; padding: 6px 10px; font-size: 12px; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #gameScreen:not([data-is-host="true"]) .host-only { display: none !important; }
     .game-picker, .join-grid, .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     @media (max-width: 560px) { .game-picker, .join-grid, .grid-2 { grid-template-columns: 1fr; } }
     .game-choice { text-align: left; margin: 0; padding: 12px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); border-radius: 10px; }
@@ -86,11 +89,17 @@
         <div id="roomBadge" class="badge-chip hidden">Room ----</div>
         <div id="gameBadge" class="badge-chip hidden">Lock It In</div>
         <div id="roundBadge" class="badge-chip hidden">Round 1</div>
+        <div id="connBadge" class="badge-chip hidden">Connected</div>
       </div>
       <div class="top-group">
         <button id="themeBtn" class="icon-btn" onclick="toggleTheme()">☀️ Light</button>
         <button id="muteBtn" class="icon-btn" onclick="toggleMute()">🔊 Sound On</button>
       </div>
+    </div>
+
+    <div id="hostNoticeBanner" class="notice-banner hidden">
+      <span id="hostNoticeText"></span>
+      <button type="button" onclick="dismissHostNotice()">Dismiss</button>
     </div>
 
     <div id="joinScreen" class="card">
@@ -124,12 +133,13 @@
       <div id="roomErrorMsg" class="error-text hidden"></div>
     </div>
 
-    <div id="gameScreen" class="hidden">
+    <div id="gameScreen" class="hidden" data-is-host="false">
       <div id="lobbyView" class="card hidden">
         <div class="room-box">
           <div>
             <div class="hint" style="margin:0;">Room Code</div>
             <div id="lobbyRoomCode" class="room-code-text">----</div>
+            <div id="lobbyHostCaption" class="hint" style="margin:2px 0 0;">Host: ---</div>
           </div>
           <div class="room-actions">
             <button class="secondary" onclick="copyInviteLink()">Copy Invite Link</button>
@@ -137,7 +147,7 @@
           </div>
         </div>
 
-        <div class="game-picker" style="margin-bottom:14px;">
+        <div class="game-picker host-only" style="margin-bottom:14px;">
           <button type="button" id="lobbyGameLock" class="game-choice" onclick="switchGame('lock-it-in')">
             🔤 Lock It In <small>Classic letter categories</small>
           </button>
@@ -153,7 +163,7 @@
           <hr />
           <h3>Categories</h3>
           <div id="categoryEditor"></div>
-          <button class="secondary" onclick="addBlankCategory()">+ Add Category</button>
+          <button class="secondary host-only" onclick="addBlankCategory()">+ Add Category</button>
           <div class="grid-2">
             <div><label>Total Rounds</label><input id="roundsInput" type="number" min="1" max="30" value="5" onchange="saveSettings()" /></div>
             <div><label>Seconds / Round</label><input id="timerInput" type="number" min="15" max="300" value="60" onchange="saveSettings()" /></div>
@@ -188,13 +198,21 @@
           <p class="hint" style="margin-top:10px;">Host 👑 picks a fresh prompt before every round.</p>
         </div>
 
-        <button onclick="socket.emit('startRound')" style="margin-top:18px;">Start Game</button>
-        <button class="secondary" onclick="socket.emit('resetScores')">Reset All Scores & Lives</button>
+        <button class="host-only" onclick="socket.emit('startRound')" style="margin-top:18px;">Start Game</button>
+        <button class="secondary host-only" onclick="socket.emit('resetScores')">Reset All Scores & Lives</button>
+
+        <div id="transferHostBox" class="host-only hidden" style="margin-top:12px;">
+          <label style="font-size:13px; color:var(--muted);">Transfer Host Before Leaving</label>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <select id="transferHostSelect" style="margin-top:0;"></select>
+            <button type="button" class="secondary" style="width:auto; margin-top:0; white-space:nowrap;" onclick="transferHost()">Pass 👑</button>
+          </div>
+        </div>
       </div>
 
       <div id="pickPromptView" class="card hidden">
         <h2 id="pickPromptTitle">Pick Round Prompt</h2>
-        <div id="hostPromptControls">
+        <div id="hostPromptControls" class="host-only">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="hint" style="margin:0;">Tap an inspiration prompt or write your own:</span>
             <button type="button" class="secondary" style="width:auto; margin:0; padding:8px 12px; font-size:13px;" onclick="socket.emit('shuffleWolfPrompts')">🔀 Shuffle</button>
@@ -219,7 +237,7 @@
           </div>
           <button onclick="submitHostPrompt()">Lock Prompt & Start Countdown</button>
         </div>
-        <div id="waitingPromptMsg" class="hint hidden" style="text-align:center; padding:24px 0;">
+        <div id="waitingPromptMsg" class="hint" style="text-align:center; padding:24px 0;">
           Host 👑 is choosing this round's prompt...
         </div>
       </div>
@@ -250,14 +268,14 @@
       <div id="voteView" class="card hidden">
         <h2 id="stopBanner">Round Over!</h2>
         <div id="votingList"></div>
-        <button id="confirmScoresBtn" onclick="socket.emit('finishVoting')">Confirm & Award</button>
+        <button id="confirmScoresBtn" class="host-only" onclick="socket.emit('finishVoting')">Confirm & Award</button>
       </div>
 
       <div id="boardView" class="card hidden">
         <h2>Standings</h2>
         <div id="scoreList"></div>
-        <button id="nextRoundBtn" onclick="socket.emit('startRound')">Pick Next Prompt</button>
-        <button class="secondary" onclick="socket.emit('backToLobby')">Back to Lobby</button>
+        <button id="nextRoundBtn" class="host-only" onclick="socket.emit('startRound')">Pick Next Prompt</button>
+        <button class="secondary host-only" onclick="socket.emit('backToLobby')">Back to Lobby</button>
       </div>
 
       <div id="gameOverView" class="card hidden" style="text-align:center;">
@@ -265,8 +283,8 @@
         <h2 id="winnerName" style="color:var(--gold);">Winner</h2>
         <div id="winnerScore" class="hint"></div>
         <div id="finalScoreList" style="text-align:left;"></div>
-        <button onclick="socket.emit('startRound')">Play Again</button>
-        <button class="secondary" onclick="socket.emit('backToLobby')">Back to Lobby</button>
+        <button class="host-only" onclick="socket.emit('startRound')">Play Again</button>
+        <button class="secondary host-only" onclick="socket.emit('backToLobby')">Back to Lobby</button>
       </div>
     </div>
   </div>
@@ -337,6 +355,15 @@
     }
     function toggleMute() { muted = !muted; document.getElementById('muteBtn').innerText = muted ? '🔇 Muted' : '🔊 Sound On'; }
 
+    function showHostNotice(msg) {
+      const banner = document.getElementById('hostNoticeBanner');
+      document.getElementById('hostNoticeText').innerText = msg;
+      banner.classList.remove('hidden');
+    }
+    function dismissHostNotice() {
+      document.getElementById('hostNoticeBanner').classList.add('hidden');
+    }
+
     function showRoomError(msg) { const el = document.getElementById('roomErrorMsg'); el.innerText = msg; el.classList.remove('hidden'); }
     function createNewRoom() {
       const name = (document.getElementById('nameInput').value.trim() || 'Host');
@@ -354,6 +381,51 @@
     }
     function copyRoomCode() { navigator.clipboard?.writeText(activeRoomCode).catch(() => {}); alert(`Room code: ${activeRoomCode}`); }
     function switchGame(type) { socket.emit('switchGameType', { gameType: type }); }
+    function transferHost() {
+      const targetId = document.getElementById('transferHostSelect').value;
+      if (!targetId) return;
+      socket.emit('transferHost', { targetId });
+    }
+
+    function setConnectionBadge(text, isWarn = false) {
+      const badge = document.getElementById('connBadge');
+      badge.classList.remove('hidden');
+      badge.innerText = text;
+      badge.style.color = isWarn ? 'var(--danger)' : 'var(--accent)';
+    }
+
+    socket.on('connect', () => {
+      setConnectionBadge('Connected', false);
+      const codeToVerify = activeRoomCode || getUrlRoomCode();
+      if (joined && codeToVerify) {
+        socket.emit('verifyRoomSession', {
+          roomCode: codeToVerify,
+          token: getRoomToken(codeToVerify)
+        });
+      }
+    });
+
+    socket.on('disconnect', () => {
+      if (joined) setConnectionBadge('Reconnecting…', true);
+    });
+
+    socket.on('hostNotice', ({ message }) => {
+      if (message) showHostNotice(message);
+    });
+
+    socket.on('roomExpired', ({ roomCode, message }) => {
+      joined = false;
+      state = null;
+      activeRoomCode = '';
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('gameScreen').setAttribute('data-is-host', 'false');
+      document.getElementById('joinScreen').classList.remove('hidden');
+      document.getElementById('roomBadge').classList.add('hidden');
+      document.getElementById('gameBadge').classList.add('hidden');
+      document.getElementById('roundBadge').classList.add('hidden');
+      if (roomCode) document.getElementById('roomCodeInput').value = roomCode;
+      showRoomError(message || 'Room session expired. Join or create a new room.');
+    });
 
     socket.on('roomError', showRoomError);
     socket.on('sessionReady', ({ roomCode, playerToken, name }) => {
@@ -362,6 +434,7 @@
       localStorage.setItem(STORAGE_NAME_KEY, name);
       setUrlRoomCode(roomCode);
       joined = true;
+      setConnectionBadge('Connected', false);
       document.getElementById('joinScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
       document.getElementById('roomBadge').classList.remove('hidden');
@@ -370,7 +443,7 @@
     });
 
     function saveSettings(overrideLetters = null) {
-      if (!state) return;
+      if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
       const categories = Array.from(document.querySelectorAll('.cat-edit-input')).map(i => i.value.trim()).filter(Boolean);
       socket.emit('updateSettings', {
         categories,
@@ -384,11 +457,11 @@
     }
     function addBlankCategory() { saveSettings([...state.categories, 'Custom Category']); }
     function removeCategory(idx) {
-      if (state.categories.length <= 1) return;
+      if (!state || state.hostId !== getRoomToken(activeRoomCode) || state.categories.length <= 1) return;
       socket.emit('updateSettings', { categories: state.categories.filter((_, i) => i !== idx) });
     }
     function toggleLetter(l) {
-      if (state.hostId !== getRoomToken(activeRoomCode)) return;
+      if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
       const exists = state.allowedLetters.includes(l);
       if (exists && state.allowedLetters.length <= 1) return;
       saveSettings(exists ? state.allowedLetters.filter(x => x !== l) : [...state.allowedLetters, l].sort());
@@ -416,6 +489,7 @@
     }
 
     function submitHostPrompt() {
+      if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
       const text = document.getElementById('customPromptInput').value.trim();
       if (!text) return;
       socket.emit('confirmWolfPrompt', {
@@ -465,8 +539,11 @@
 
       activeRoomCode = state.roomCode || activeRoomCode;
       const myToken = getRoomToken(activeRoomCode);
-      const isHost = state.hostId === myToken;
+      const isHost = !!(state.hostId && state.hostId === myToken);
       const players = Object.values(state.players);
+
+      const gameScreen = document.getElementById('gameScreen');
+      gameScreen.setAttribute('data-is-host', isHost ? 'true' : 'false');
 
       document.getElementById('gameBadge').classList.remove('hidden');
       document.getElementById('gameBadge').innerText = state.gameType === 'lone-wolf' ? '🐺 Lone Wolf' : '🔤 Lock It In';
@@ -481,6 +558,9 @@
 
       if (state.phase === 'LOBBY') {
         document.getElementById('lobbyView').classList.remove('hidden');
+        const hostPlayer = state.hostId ? state.players[state.hostId] : null;
+        const hostAwayText = hostPlayer && hostPlayer.connected === false ? ' (away)' : '';
+        document.getElementById('lobbyHostCaption').innerText = `Host: ${state.hostName || '---'}${hostAwayText}${isHost ? ' (You)' : ''}`;
         document.getElementById('lobbyGameLock').classList.toggle('active', state.gameType === 'lock-it-in');
         document.getElementById('lobbyGameWolf').classList.toggle('active', state.gameType === 'lone-wolf');
         document.getElementById('lockItInSettings').classList.toggle('hidden', state.gameType !== 'lock-it-in');
@@ -490,26 +570,45 @@
         ).join('');
         document.getElementById('timerInput').value = state.roundTime;
         document.getElementById('roundsInput').value = state.totalRounds;
+        document.getElementById('timerInput').disabled = !isHost;
+        document.getElementById('roundsInput').disabled = !isHost;
         document.getElementById('letterGrid').innerHTML = FULL_ALPHABET.map(l =>
-          `<button type="button" class="letter-chip ${state.allowedLetters.includes(l) ? 'active' : ''}" onclick="toggleLetter('${l}')">${l}</button>`
+          `<button type="button" class="letter-chip ${state.allowedLetters.includes(l) ? 'active' : ''}" ${isHost ? `onclick="toggleLetter('${l}')"` : 'disabled'}>${l}</button>`
         ).join('');
         if (isHost && (!document.activeElement || !document.activeElement.classList.contains('cat-edit-input'))) {
           document.getElementById('categoryEditor').innerHTML = state.categories.map((c, i) =>
             `<div class="cat-row"><input class="cat-edit-input" value="${c.replace(/"/g, '&quot;')}" onchange="saveSettings()" /><button class="danger" onclick="removeCategory(${i})">✕</button></div>`
+          ).join('');
+        } else if (!isHost) {
+          document.getElementById('categoryEditor').innerHTML = state.categories.map(c =>
+            `<div class="pill" style="display:block; margin:6px 0;">${c}</div>`
           ).join('');
         }
         document.getElementById('lwModeSelect').value = state.lwMode;
         document.getElementById('lwTimerInput').value = state.lwRoundTime;
         document.getElementById('lwLivesInput').value = state.lwStartingLives;
         document.getElementById('lwRoundsInput').value = state.totalRounds;
+        document.getElementById('lwModeSelect').disabled = !isHost;
+        document.getElementById('lwTimerInput').disabled = !isHost;
+        document.getElementById('lwLivesInput').disabled = !isHost;
+        document.getElementById('lwRoundsInput').disabled = !isHost;
         document.getElementById('lwLivesWrap').classList.toggle('hidden', state.lwMode !== 'knockout');
         document.getElementById('lwRoundsWrap').classList.toggle('hidden', state.lwMode !== 'points');
+
+        const transferBox = document.getElementById('transferHostBox');
+        const transferSelect = document.getElementById('transferHostSelect');
+        const candidates = players.filter(p => p.connected !== false && p.id !== myToken);
+        if (isHost && candidates.length > 0) {
+          transferBox.classList.remove('hidden');
+          transferSelect.innerHTML = candidates.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+        } else {
+          transferBox.classList.add('hidden');
+        }
       }
 
       if (state.phase === 'PICK_PROMPT') {
         document.getElementById('pickPromptView').classList.remove('hidden');
         document.getElementById('pickPromptTitle').innerText = `Round ${state.currentRound} — Choose Prompt`;
-        document.getElementById('hostPromptControls').classList.toggle('hidden', !isHost);
         document.getElementById('waitingPromptMsg').classList.toggle('hidden', isHost);
 
         const handKey = (state.lwPromptHand || []).map(x => x.text).join('|');
@@ -592,7 +691,6 @@
               ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>` : '';
             return `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>${livesBadge(p)}: <span>${ans}</span></div><div class="vote-controls"><span class="badge-pts ${isUnique ? '' : 'zero'}">${isUnique ? 'UNIQUE' : 'MATCH/OUT'}</span>${hostBtn}${vetoBtn}</div></div>`;
           }).join('');
-          document.getElementById('confirmScoresBtn').style.display = isHost ? 'block' : 'none';
           return;
         }
 
@@ -617,7 +715,6 @@
           });
         });
         document.getElementById('votingList').innerHTML = html;
-        document.getElementById('confirmScoresBtn').style.display = isHost ? 'block' : 'none';
       }
 
       if (state.phase === 'LEADERBOARD') {
@@ -627,7 +724,6 @@
           `<div class="vote-item ${p.eliminated ? 'rejected' : ''}"><span>#${i + 1} ${p.name}${livesBadge(p)}</span><strong>${p.score} pts</strong></div>`
         ).join('');
         document.getElementById('nextRoundBtn').innerText = state.gameType === 'lone-wolf' ? 'Pick Next Prompt' : 'Next Round';
-        document.querySelectorAll('#boardView button').forEach(b => b.style.display = isHost ? 'block' : 'none');
       }
 
       if (state.phase === 'GAMEOVER') {
@@ -640,7 +736,6 @@
         document.getElementById('finalScoreList').innerHTML = sorted.map((p, i) =>
           `<div class="vote-item"><span>#${i + 1} ${p.name}${livesBadge(p)}</span><strong>${p.score} pts</strong></div>`
         ).join('');
-        document.querySelectorAll('#gameOverView button').forEach(b => b.style.display = isHost ? 'block' : 'none');
       }
     });
   </script>
