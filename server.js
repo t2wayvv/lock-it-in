@@ -752,7 +752,7 @@ io.on('connection', (socket) => {
     launchCountdown(room);
   });
 
-  socket.on('startRound', () => {
+  socket.on('startRound', (payload = {}) => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
     if (!room || Object.keys(room.players).length === 0) return;
@@ -779,13 +779,18 @@ io.on('connection', (socket) => {
     }
 
     const pool = room.allowedLetters.length > 0 ? room.allowedLetters : DEFAULT_LETTERS;
+    const requested = (payload && typeof payload.letter === 'string')
+      ? payload.letter.trim().toUpperCase()
+      : '';
+    const manualLetter = (/^[A-Z]$/.test(requested) && pool.includes(requested)) ? requested : null;
+
     let available = pool.filter(l => !room.usedLetters.includes(l));
     if (available.length === 0) {
       room.usedLetters = [];
       available = [...pool];
     }
-    const letter = available[Math.floor(Math.random() * available.length)];
-    room.usedLetters.push(letter);
+    const letter = manualLetter || available[Math.floor(Math.random() * available.length)];
+    if (!room.usedLetters.includes(letter)) room.usedLetters.push(letter);
     room.currentLetter = letter;
     launchCountdown(room);
   });
