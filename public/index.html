@@ -409,12 +409,16 @@
       "Superpower", "Thing You Shouldn't Touch", "Worst Gift"
     ];
     function syncHostLetterSelect(allowedLetters) {
-      const sel = document.getElementById('hostLetterSelect');
-      if (!sel) return;
-      const prev = sel.value;
-      const pool = Array.isArray(allowedLetters) && allowedLetters.length ? allowedLetters : FULL_ALPHABET;
-      sel.innerHTML = '<option value="">🎲 Random</option>' + pool.map(l => '<option value="' + l + '">' + l + '</option>').join('');
-      if (prev && pool.includes(prev)) sel.value = prev;
+      const rawPool = Array.isArray(allowedLetters) ? allowedLetters : [];
+      const pool = rawPool.length ? rawPool : FULL_ALPHABET;
+      const optionsHtml = '<option value="">🎲 Random</option>' + pool.map(l => '<option value="' + l + '">' + l + '</option>').join('');
+      ['hostLetterSelect', 'boardLetterSelect'].forEach((id) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = optionsHtml;
+        if (prev && pool.includes(prev)) sel.value = prev;
+      });
     }
     function startNextRoundWithOptionalLetter() {
       const sel = document.getElementById('boardLetterSelect');
