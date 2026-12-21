@@ -80,6 +80,7 @@
     .vote-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .vote-btn, .dup-select { width: auto; margin: 0; padding: 6px 8px; font-size: 12px; }
     .badge-pts { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--surface); color: var(--accent); }
+    .badge-pts.dup { color: var(--gold); }
     .badge-pts.zero { color: var(--danger); }
     .trap-banner { background: rgba(244, 63, 94, 0.16); border: 1px solid var(--danger); padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
     .error-text { color: var(--danger); font-size: 14px; font-weight: 700; margin-top: 8px; }
@@ -851,16 +852,36 @@
         }
 
         document.getElementById('stopBanner').innerText = state.stoppedBy || 'Round Over!';
+        const normAns = (raw) => String(raw || '').trim().toLowerCase();
         let html = '';
         state.categories.forEach((cat, idx) => {
+          const matchCounts = {};
+          const playerKeys = {};
+          players.forEach(p => {
+            const ans = (p.answers[idx] || '').trim();
+            const key = `${p.id}_${idx}`;
+            const rej = !!state.rejected[key] || !ans;
+            if (!rej) {
+              const grp = state.dupGroups && state.dupGroups[key];
+              const mk = grp ? `GROUP_${grp}` : `TEXT_${normAns(ans)}`;
+              playerKeys[p.id] = mk;
+              matchCounts[mk] = (matchCounts[mk] || 0) + 1;
+            }
+          });
           html += `<h3>${cat}</h3>`;
           players.forEach(p => {
             const ans = (p.answers[idx] || '').trim();
             const key = `${p.id}_${idx}`;
             const rej = !!state.rejected[key] || !ans;
-            const grp = state.dupGroups[key] || '';
+            const grp = (state.dupGroups && state.dupGroups[key]) || '';
             const vetoes = (state.vetoes && state.vetoes[key]) ? state.vetoes[key] : [];
             const iVetoed = vetoes.includes(myToken);
+            const mk = playerKeys[p.id];
+            const isDup = !rej && mk && matchCounts[mk] > 1;
+            const pts = rej ? 0 : (isDup ? 5 : 10);
+            const ptsBadge = rej
+              ? '<span class="badge-pts zero">0 pts</span>'
+              : `<span class="badge-pts ${isDup ? 'dup' : ''}">+${pts} pts${isDup ? ' (Same)' : ''}</span>`;
             const vetoBtn = (!isHost && p.id !== myToken && ans)
               ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}', catIdx: ${idx} })">${iVetoed ? 'Vetoed' : 'Veto'}${vetoes.length ? ` (${vetoes.length})` : ''}</button>` : '';
             const hostCtrl = (isHost && ans) ? `
@@ -868,10 +889,11 @@
                 <option value="" ${grp === '' ? 'selected' : ''}>Unique</option>
                 <option value="A" ${grp === 'A' ? 'selected' : ''}>Same A</option>
                 <option value="B" ${grp === 'B' ? 'selected' : ''}>Same B</option>
+                <option value="C" ${grp === 'C' ? 'selected' : ''}>Same C</option>
               </select>
               <button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}', catIdx: ${idx} })">${rej ? 'Accept' : 'Reject'}</button>
             ` : '';
-            html += `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>: ${ans || '<em>(blank)</em>'}</div><div class="vote-controls">${hostCtrl}${vetoBtn}</div></div>`;
+            html += `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>: ${ans || '<em>(blank)</em>'}</div><div class="vote-controls">${ptsBadge}${hostCtrl}${vetoBtn}</div></div>`;
           });
         });
         document.getElementById('votingList').innerHTML = html;
