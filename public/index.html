@@ -66,7 +66,13 @@
     .letter-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
     .letter-chip { width: 32px; height: 32px; margin: 0; padding: 0; font-size: 13px; font-weight: 800; border-radius: 6px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
     .letter-chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .pack-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pack-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; background: var(--surface-alt); color: var(--accent); border: 1px solid var(--border); }
     .cat-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+    .cat-row select { width: 42px; padding: 12px 6px; cursor: pointer; text-align: center; margin-top: 6px; }
+    .add-bar { display: flex; gap: 8px; margin-top: 8px; }
+    .add-bar select { flex: 1; margin-top: 0; }
+    .add-bar button { width: auto; margin-top: 0; white-space: nowrap; }
     .cat-row input { flex: 1; }
     .cat-row button { width: auto; margin-top: 6px; padding: 12px 14px; }
     .vote-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -213,8 +219,21 @@
         <div id="lockItInSettings">
           <hr />
           <h3>Categories</h3>
+          <div id="packBar" class="pack-bar host-only">
+            <button type="button" class="pack-btn" onclick="applyPack('classic')">Classic 5</button>
+            <button type="button" class="pack-btn" onclick="applyPack('naija')">Naija / Afro</button>
+            <button type="button" class="pack-btn" onclick="applyPack('euro')">Euro / Global</button>
+            <button type="button" class="pack-btn" onclick="applyPack('pop')">Pop Culture</button>
+            <button type="button" class="pack-btn" onclick="applyPack('party')">Party / Chaos</button>
+            <button type="button" class="pack-btn" onclick="applyPack('everyday')">Everyday</button>
+          </div>
           <div id="categoryEditor"></div>
-          <button class="secondary host-only" onclick="addBlankCategory()">+ Add Category</button>
+          <div id="hostAddControls" class="add-bar host-only">
+            <select id="presetDropdown" onchange="addFromDropdown()">
+              <option value="">+ Add from category list...</option>
+            </select>
+            <button type="button" class="secondary" onclick="addBlankCategory()">+ Custom</button>
+          </div>
           <div class="grid-2">
             <div><label>Total Rounds</label><input id="roundsInput" type="number" min="1" max="30" value="5" onchange="saveSettings()" /></div>
             <div><label>Seconds / Round</label><input id="timerInput" type="number" min="15" max="300" value="60" onchange="saveSettings()" /></div>
@@ -360,6 +379,57 @@
     let muted = false;
 
     const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const CATEGORY_PACKS = {
+      classic: ["Boy's Name", "Girl's Name", "Animal", "Food", "Country or City"],
+      naija: ["Nigerian / African Dish", "Afrobeats Artist or Song", "Naija Slang / Pidgin", "Nollywood Actor or Movie", "City in Nigeria / Africa"],
+      euro: ["European City or Landmark", "Football Club or Player", "Supermarket or Brand", "European Food or Drink", "Capital City"],
+      pop: ["Movie or TV Show", "Song or Musician", "Celebrity / Famous Person", "Fictional Character", "App or Website"],
+      party: ["Excuse for Being Late", "Bad Habit", "Superpower", "Thing You Shouldn't Touch", "Worst Gift"],
+      everyday: ["Thing in a Kitchen", "Clothing or Accessory", "Brand or Company", "Job / Occupation", "Drink / Beverage"]
+    };
+    const PRESET_CATEGORIES = [
+      "Boy's Name", "Girl's Name", "Animal", "Food", "Country or City",
+      "Nigerian / African Dish", "Afrobeats Artist or Song", "Naija Slang / Pidgin",
+      "Nollywood Actor or Movie", "City in Nigeria / Africa",
+      "European City or Landmark", "Football Club or Player", "Supermarket or Brand",
+      "European Food or Drink", "Capital City", "Movie or TV Show", "Song or Musician",
+      "Celebrity / Famous Person", "Brand or Company", "Drink / Beverage",
+      "Clothing or Accessory", "Sport or Game", "Thing in a Kitchen", "Thing in a Bathroom",
+      "Job / Occupation", "Car or Vehicle", "Body Part", "School Subject",
+      "Historical Figure", "Fictional Character", "Color or Shape", "Fruit or Vegetable",
+      "Book or Author", "App or Website", "Excuse for Being Late", "Bad Habit",
+      "Superpower", "Thing You Shouldn't Touch", "Worst Gift"
+    ];
+    function initPresetDropdown() {
+      const dd = document.getElementById('presetDropdown');
+      if (!dd) return;
+      dd.innerHTML = '<option value="">+ Add from category list...</option>' +
+        PRESET_CATEGORIES.map(c => '<option value="' + c.replace(/"/g, '&quot;') + '">' + c + '</option>').join('');
+    }
+    initPresetDropdown();
+    function buildRowOptions(currentCat) {
+      return '<option value="">▾</option>' + PRESET_CATEGORIES.map(c =>
+        '<option value="' + c.replace(/"/g, '&quot;') + '"' + (c === currentCat ? ' selected' : '') + '>' + c + '</option>'
+      ).join('');
+    }
+    function applyPack(packKey) {
+      if (!state || state.hostId !== getRoomToken(activeRoomCode) || !CATEGORY_PACKS[packKey]) return;
+      socket.emit('updateSettings', { categories: [...CATEGORY_PACKS[packKey]], roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
+    function swapCategory(index, newVal) {
+      if (!state || state.hostId !== getRoomToken(activeRoomCode) || !newVal) return;
+      const updated = [...state.categories];
+      updated[index] = newVal;
+      socket.emit('updateSettings', { categories: updated, roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
+    function addFromDropdown() {
+      if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
+      const select = document.getElementById('presetDropdown');
+      if (!select || !select.value) return;
+      const updated = [...state.categories, select.value].slice(0, 10);
+      select.value = '';
+      socket.emit('updateSettings', { categories: updated, roundTime: state.roundTime, totalRounds: state.totalRounds, allowedLetters: state.allowedLetters });
+    }
     const THEME_KEY = 'lockItIn_theme';
     const STORAGE_NAME_KEY = 'lockItIn_playerName';
 
@@ -649,7 +719,7 @@
         ).join('');
         if (isHost && (!document.activeElement || !document.activeElement.classList.contains('cat-edit-input'))) {
           document.getElementById('categoryEditor').innerHTML = state.categories.map((c, i) =>
-            `<div class="cat-row"><input class="cat-edit-input" value="${c.replace(/"/g, '&quot;')}" onchange="saveSettings()" /><button class="danger" onclick="removeCategory(${i})">✕</button></div>`
+            `<div class="cat-row"><input class="cat-edit-input" value="${c.replace(/"/g, '&quot;')}" onchange="saveSettings()" /><select onchange="swapCategory(${i}, this.value)">${buildRowOptions(c)}</select><button class="danger" onclick="removeCategory(${i})">✕</button></div>`
           ).join('');
         } else if (!isHost) {
           document.getElementById('categoryEditor').innerHTML = state.categories.map(c =>
