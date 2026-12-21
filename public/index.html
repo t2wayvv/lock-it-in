@@ -6,8 +6,7 @@
   <title>Lock It In Arcade</title>
   <script>
     (function () {
-      const savedTheme = localStorage.getItem('lockItIn_theme');
-      if (savedTheme === 'light') {
+      if (localStorage.getItem('lockItIn_theme') === 'light') {
         document.documentElement.setAttribute('data-theme', 'light');
       }
     })();
@@ -26,7 +25,7 @@
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 16px; transition: background 0.18s ease, color 0.18s ease; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 16px; }
     .app { width: 100%; max-width: 680px; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .top-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -36,14 +35,13 @@
     h1, h2, h3 { margin-top: 0; }
     input, select, button { font-size: 16px; border-radius: 8px; border: none; padding: 12px; }
     input, select { width: 100%; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); margin-top: 6px; }
-    input:focus, select:focus { outline: 2px solid var(--accent); }
     button { background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; }
-    button:hover { background: var(--accent-hover); }
     button.danger { background: var(--danger); color: #fff; }
     button.secondary { background: var(--pill); color: var(--text); }
     button.veto-btn { background: #d97706; color: #fff; width: auto; margin: 0; padding: 6px 10px; font-size: 12px; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .game-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .game-picker, .join-grid, .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    @media (max-width: 560px) { .game-picker, .join-grid, .grid-2 { grid-template-columns: 1fr; } }
     .game-choice { text-align: left; margin: 0; padding: 12px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); border-radius: 10px; }
     .game-choice.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     .game-choice small { display: block; color: var(--muted); font-weight: 500; margin-top: 4px; }
@@ -51,23 +49,17 @@
     .room-code-text { font-size: 20px; font-weight: 900; letter-spacing: 2px; color: var(--accent); }
     .room-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .room-actions button { width: auto; margin: 0; padding: 8px 12px; font-size: 13px; }
-    .join-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-    @media (max-width: 560px) { .join-grid, .game-picker, .grid-2 { grid-template-columns: 1fr; } }
-    .error-text { color: var(--danger); font-size: 14px; font-weight: 700; margin-top: 8px; }
     .pill { display: inline-block; background: var(--pill); padding: 6px 12px; border-radius: 999px; margin: 4px; font-size: 14px; }
     .pill.offline { opacity: 0.55; border: 1px dashed var(--muted); }
-    .pill.dead { opacity: 0.45; text-decoration: line-through; }
-    .streak-tag { display: inline-block; background: rgba(251, 146, 60, 0.2); border: 1px solid #fb923c; color: #ea580c; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
-    :root:not([data-theme="light"]) .streak-tag { color: #fdba74; }
-    .prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+    .prompt-cards { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
+    .prompt-card { text-align: left; margin: 0; padding: 12px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); border-radius: 10px; }
+    .prompt-card.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
     .player-pick-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .player-pick-btn { width: auto; margin: 0; padding: 10px 14px; font-size: 14px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); }
     .player-pick-btn.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.18); }
     .big-letter { font-size: 64px; font-weight: 900; color: var(--accent); text-align: center; line-height: 1; }
     .timer { font-size: 28px; font-weight: 800; text-align: center; color: var(--gold); margin-bottom: 8px; }
     .timer.urgent { color: var(--danger); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
     .letter-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
     .letter-chip { width: 32px; height: 32px; margin: 0; padding: 0; font-size: 13px; font-weight: 800; border-radius: 6px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
     .letter-chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -81,6 +73,7 @@
     .badge-pts { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--surface); color: var(--accent); }
     .badge-pts.zero { color: var(--danger); }
     .trap-banner { background: rgba(244, 63, 94, 0.16); border: 1px solid var(--danger); padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .error-text { color: var(--danger); font-size: 14px; font-weight: 700; margin-top: 8px; }
     .hidden { display: none; }
     .hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
@@ -114,7 +107,7 @@
         </button>
         <button type="button" id="pickLoneWolf" class="game-choice" onclick="selectCreateGame('lone-wolf')">
           🐺 Lone Wolf
-          <small>Fast prompts, anti-hive-mind overlap & Knockout lives</small>
+          <small>Fresh prompt each round, overlap & Knockout lives</small>
         </button>
       </div>
 
@@ -146,12 +139,10 @@
 
         <div class="game-picker" style="margin-bottom:14px;">
           <button type="button" id="lobbyGameLock" class="game-choice" onclick="switchGame('lock-it-in')">
-            🔤 Lock It In
-            <small>Classic letter categories</small>
+            🔤 Lock It In <small>Classic letter categories</small>
           </button>
           <button type="button" id="lobbyGameWolf" class="game-choice" onclick="switchGame('lone-wolf')">
-            🐺 Lone Wolf
-            <small>Overlap prompts & Knockout</small>
+            🐺 Lone Wolf <small>Overlap prompts & Knockout</small>
           </button>
         </div>
 
@@ -194,30 +185,43 @@
               <input id="lwRoundsInput" type="number" min="1" max="30" value="8" onchange="saveSettings()" />
             </div>
           </div>
+          <p class="hint" style="margin-top:10px;">Host 👑 picks a fresh prompt before every round.</p>
+        </div>
 
-          <label style="margin-top:12px; display:block;">Prompt</label>
-          <input id="lwPromptInput" maxlength="120" onchange="saveSettings()" placeholder="e.g. Name your favourite person here" />
+        <button onclick="socket.emit('startRound')" style="margin-top:18px;">Start Game</button>
+        <button class="secondary" onclick="socket.emit('resetScores')">Reset All Scores & Lives</button>
+      </div>
+
+      <div id="pickPromptView" class="card hidden">
+        <h2 id="pickPromptTitle">Pick Round Prompt</h2>
+        <div id="hostPromptControls">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="hint" style="margin:0;">Tap an inspiration prompt or write your own:</span>
+            <button type="button" class="secondary" style="width:auto; margin:0; padding:8px 12px; font-size:13px;" onclick="socket.emit('shuffleWolfPrompts')">🔀 Shuffle</button>
+          </div>
+          <div id="promptHandList" class="prompt-cards"></div>
+
+          <label style="margin-top:8px; display:block;">Custom Prompt</label>
+          <input id="customPromptInput" maxlength="120" placeholder="e.g. Name your favourite person here" />
 
           <div class="grid-2">
             <div>
               <label>Answer Type</label>
-              <select id="lwTypeSelect" onchange="saveSettings()">
+              <select id="pickPromptType">
                 <option value="player">Player in Room (Pill Picker)</option>
                 <option value="text">Free Text (Normalized)</option>
               </select>
             </div>
             <div style="display:flex; align-items:flex-end; gap:8px; padding-bottom:6px;">
-              <input id="lwTrapCheckbox" type="checkbox" style="width:auto; margin:0;" onchange="saveSettings()" />
-              <label for="lwTrapCheckbox" style="margin:0;">Trap Prompt (all collide = 0)</label>
+              <input id="pickPromptTrap" type="checkbox" style="width:auto; margin:0;" />
+              <label for="pickPromptTrap" style="margin:0;">Trap Prompt (all collide = 0)</label>
             </div>
           </div>
-
-          <div class="hint" style="margin-top:10px;">Inspiration pool (tap to load):</div>
-          <div id="lwPromptChips" class="prompt-chips"></div>
+          <button onclick="submitHostPrompt()">Lock Prompt & Start Countdown</button>
         </div>
-
-        <button onclick="socket.emit('startRound')" style="margin-top:18px;">Start Game</button>
-        <button class="secondary" onclick="socket.emit('resetScores')">Reset All Scores & Lives</button>
+        <div id="waitingPromptMsg" class="hint hidden" style="text-align:center; padding:24px 0;">
+          Host 👑 is choosing this round's prompt...
+        </div>
       </div>
 
       <div id="countdownView" class="card hidden" style="text-align:center;">
@@ -238,16 +242,13 @@
           <h2 id="wolfPromptText" style="text-align:center;">Prompt</h2>
           <div id="wolfLockCounter" class="hint" style="text-align:center; font-weight:700;">0 / 0 locked in</div>
           <div id="wolfPlayerPicker" class="player-pick-grid hidden"></div>
-          <div id="wolfTextWrap">
-            <input id="wolfAnswerInput" maxlength="80" placeholder="Type unique answer fast..." autocomplete="off" />
-          </div>
+          <div id="wolfTextWrap"><input id="wolfAnswerInput" maxlength="80" placeholder="Type unique answer fast..." autocomplete="off" /></div>
           <button id="wolfLockBtn" onclick="lockLoneWolfAnswer()">Lock In Answer</button>
         </div>
       </div>
 
       <div id="voteView" class="card hidden">
         <h2 id="stopBanner">Round Over!</h2>
-        <div id="streakCalloutBanner" class="hint hidden"></div>
         <div id="votingList"></div>
         <button id="confirmScoresBtn" onclick="socket.emit('finishVoting')">Confirm & Award</button>
       </div>
@@ -255,7 +256,7 @@
       <div id="boardView" class="card hidden">
         <h2>Standings</h2>
         <div id="scoreList"></div>
-        <button id="nextRoundBtn" onclick="socket.emit('startRound')">Next Round</button>
+        <button id="nextRoundBtn" onclick="socket.emit('startRound')">Pick Next Prompt</button>
         <button class="secondary" onclick="socket.emit('backToLobby')">Back to Lobby</button>
       </div>
 
@@ -278,7 +279,8 @@
     let activeRoomCode = '';
     let createGameType = 'lock-it-in';
     let selectedWolfPlayer = '';
-    let wolfLockedLocally = false;
+    let draftPrompt = { text: '', type: 'player', trap: false };
+    let lastHandKey = '';
     let muted = false;
 
     const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -313,8 +315,7 @@
       return (new URLSearchParams(window.location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     }
     function setUrlRoomCode(code) {
-      const u = new URL(window.location.href);
-      u.searchParams.set('room', code);
+      const u = new URL(window.location.href); u.searchParams.set('room', code);
       window.history.replaceState({}, '', u.toString());
     }
 
@@ -349,8 +350,7 @@
     }
     function copyInviteLink() {
       const u = new URL(window.location.href); u.searchParams.set('room', activeRoomCode);
-      navigator.clipboard?.writeText(u.toString()).catch(() => {});
-      alert(`Invite link copied:\n${u.toString()}`);
+      navigator.clipboard?.writeText(u.toString()).catch(() => {}); alert(`Invite link copied:\n${u.toString()}`);
     }
     function copyRoomCode() { navigator.clipboard?.writeText(activeRoomCode).catch(() => {}); alert(`Room code: ${activeRoomCode}`); }
     function switchGame(type) { socket.emit('switchGameType', { gameType: type }); }
@@ -379,21 +379,13 @@
         allowedLetters: overrideLetters || state.allowedLetters,
         lwMode: document.getElementById('lwModeSelect').value,
         lwStartingLives: Number(document.getElementById('lwLivesInput').value) || 3,
-        lwRoundTime: Number(document.getElementById('lwTimerInput').value) || 6,
-        lwPrompt: document.getElementById('lwPromptInput').value,
-        lwTypeSelect: undefined,
-        lwPromptType: document.getElementById('lwTypeSelect').value,
-        lwTrapPrompt: document.getElementById('lwTrapCheckbox').checked
+        lwRoundTime: Number(document.getElementById('lwTimerInput').value) || 6
       });
     }
-
-    function addBlankCategory() {
-      saveSettings([...state.categories, 'Custom Category']);
-    }
+    function addBlankCategory() { saveSettings([...state.categories, 'Custom Category']); }
     function removeCategory(idx) {
       if (state.categories.length <= 1) return;
-      const next = state.categories.filter((_, i) => i !== idx);
-      socket.emit('updateSettings', { categories: next });
+      socket.emit('updateSettings', { categories: state.categories.filter((_, i) => i !== idx) });
     }
     function toggleLetter(l) {
       if (state.hostId !== getRoomToken(activeRoomCode)) return;
@@ -401,11 +393,35 @@
       if (exists && state.allowedLetters.length <= 1) return;
       saveSettings(exists ? state.allowedLetters.filter(x => x !== l) : [...state.allowedLetters, l].sort());
     }
-    function applyPromptChip(promptObj) {
-      socket.emit('updateSettings', {
-        lwPrompt: promptObj.text,
-        lwPromptType: promptObj.type,
-        lwTrapPrompt: promptObj.trap
+
+    function pickHandCard(idx) {
+      const item = (state.lwPromptHand || [])[idx];
+      if (!item) return;
+      draftPrompt = { text: item.text, type: item.type, trap: !!item.trap };
+      document.getElementById('customPromptInput').value = item.text;
+      document.getElementById('pickPromptType').value = item.type;
+      document.getElementById('pickPromptTrap').checked = !!item.trap;
+      renderPromptCards();
+    }
+
+    function renderPromptCards() {
+      const hand = state?.lwPromptHand || [];
+      document.getElementById('promptHandList').innerHTML = hand.map((item, idx) => {
+        const active = draftPrompt.text === item.text;
+        return `<button type="button" class="prompt-card ${active ? 'selected' : ''}" onclick="pickHandCard(${idx})">
+          <strong>${item.type === 'player' ? '👤 ' : '💬 '}${item.text}</strong>
+          <small style="display:block; color:var(--muted); margin-top:2px;">${item.type === 'player' ? 'Player pills' : 'Free text'}${item.trap ? ' • ⚠️ Trap prompt' : ''}</small>
+        </button>`;
+      }).join('');
+    }
+
+    function submitHostPrompt() {
+      const text = document.getElementById('customPromptInput').value.trim();
+      if (!text) return;
+      socket.emit('confirmWolfPrompt', {
+        prompt: text,
+        type: document.getElementById('pickPromptType').value,
+        trap: document.getElementById('pickPromptTrap').checked
       });
     }
 
@@ -416,21 +432,14 @@
       return a;
     }
     function callStop() { socket.emit('callStop', getCurrentAnswers()); }
-
     function lockLoneWolfAnswer() {
-      const answer = state.lwPromptType === 'player'
-        ? selectedWolfPlayer
-        : document.getElementById('wolfAnswerInput').value.trim();
-      wolfLockedLocally = true;
+      const answer = state.lwPromptType === 'player' ? selectedWolfPlayer : document.getElementById('wolfAnswerInput').value.trim();
       socket.emit('submitLoneWolfAnswer', { answer, lock: true });
       document.getElementById('wolfLockBtn').disabled = true;
       document.getElementById('wolfLockBtn').innerText = 'Locked In ✓';
     }
 
-    socket.on('countdownTick', ({ count }) => {
-      playTone(660, 0.08);
-      document.getElementById('countdownNum').innerText = count;
-    });
+    socket.on('countdownTick', ({ count }) => { playTone(660, 0.08); document.getElementById('countdownNum').innerText = count; });
     socket.on('timerTick', ({ timeLeft }) => {
       const el = document.getElementById('timerDisplay');
       el.innerText = `${timeLeft}s`;
@@ -441,14 +450,12 @@
       playTone(420, 0.2, 'sawtooth');
       document.getElementById('timerDisplay').innerText = `${timeLeft}s`;
       const btn = document.getElementById('callStopBtn');
-      btn.disabled = true;
-      btn.innerText = `${stopperName} locked it in!`;
+      btn.disabled = true; btn.innerText = `${stopperName} locked it in!`;
     });
 
     function livesBadge(p) {
       if (!state || state.gameType !== 'lone-wolf' || state.lwMode !== 'knockout') return '';
-      const hearts = '❤️'.repeat(Math.max(0, p.lives ?? 0));
-      return ` ${hearts || '💀'}`;
+      return ` ${'❤️'.repeat(Math.max(0, p.lives ?? 0)) || '💀'}`;
     }
 
     socket.on('stateUpdate', (newState) => {
@@ -468,7 +475,7 @@
         ? '⚡ Sudden Death'
         : `Round ${state.currentRound}${state.gameType === 'lock-it-in' ? ` / ${state.totalRounds}` : ''}`;
 
-      ['lobbyView', 'countdownView', 'playView', 'voteView', 'boardView', 'gameOverView'].forEach(id => {
+      ['lobbyView', 'pickPromptView', 'countdownView', 'playView', 'voteView', 'boardView', 'gameOverView'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
 
@@ -478,11 +485,9 @@
         document.getElementById('lobbyGameWolf').classList.toggle('active', state.gameType === 'lone-wolf');
         document.getElementById('lockItInSettings').classList.toggle('hidden', state.gameType !== 'lock-it-in');
         document.getElementById('loneWolfSettings').classList.toggle('hidden', state.gameType !== 'lone-wolf');
-
         document.getElementById('playerList').innerHTML = players.map(p =>
           `<span class="pill ${p.connected === false ? 'offline' : ''}">${p.name}${p.id === state.hostId ? ' 👑' : ''} (${p.score} pts)${livesBadge(p)}</span>`
         ).join('');
-
         document.getElementById('timerInput').value = state.roundTime;
         document.getElementById('roundsInput').value = state.totalRounds;
         document.getElementById('letterGrid').innerHTML = FULL_ALPHABET.map(l =>
@@ -493,19 +498,30 @@
             `<div class="cat-row"><input class="cat-edit-input" value="${c.replace(/"/g, '&quot;')}" onchange="saveSettings()" /><button class="danger" onclick="removeCategory(${i})">✕</button></div>`
           ).join('');
         }
-
         document.getElementById('lwModeSelect').value = state.lwMode;
         document.getElementById('lwTimerInput').value = state.lwRoundTime;
         document.getElementById('lwLivesInput').value = state.lwStartingLives;
         document.getElementById('lwRoundsInput').value = state.totalRounds;
         document.getElementById('lwLivesWrap').classList.toggle('hidden', state.lwMode !== 'knockout');
         document.getElementById('lwRoundsWrap').classList.toggle('hidden', state.lwMode !== 'points');
-        document.getElementById('lwPromptInput').value = state.lwPrompt;
-        document.getElementById('lwTypeSelect').value = state.lwPromptType;
-        document.getElementById('lwTrapCheckbox').checked = !!state.lwTrapPrompt;
-        document.getElementById('lwPromptChips').innerHTML = (state.lwPromptPool || []).map((item, idx) =>
-          `<button type="button" class="chip-btn" onclick='applyPromptChip(${JSON.stringify(item)})'>${item.type === 'player' ? '👤 ' : ''}${item.text}${item.trap ? ' ⚠️' : ''}</button>`
-        ).join('');
+      }
+
+      if (state.phase === 'PICK_PROMPT') {
+        document.getElementById('pickPromptView').classList.remove('hidden');
+        document.getElementById('pickPromptTitle').innerText = `Round ${state.currentRound} — Choose Prompt`;
+        document.getElementById('hostPromptControls').classList.toggle('hidden', !isHost);
+        document.getElementById('waitingPromptMsg').classList.toggle('hidden', isHost);
+
+        const handKey = (state.lwPromptHand || []).map(x => x.text).join('|');
+        if (prevPhase !== 'PICK_PROMPT' || handKey !== lastHandKey) {
+          lastHandKey = handKey;
+          const first = (state.lwPromptHand || [])[0];
+          if (first && !draftPrompt.text) draftPrompt = { text: first.text, type: first.type, trap: !!first.trap };
+          document.getElementById('customPromptInput').value = draftPrompt.text || '';
+          document.getElementById('pickPromptType').value = draftPrompt.type || 'player';
+          document.getElementById('pickPromptTrap').checked = !!draftPrompt.trap;
+        }
+        renderPromptCards();
       }
 
       if (state.phase === 'COUNTDOWN') {
@@ -533,7 +549,6 @@
         if (isWolf) {
           if (prevPhase !== 'PLAYING') {
             selectedWolfPlayer = '';
-            wolfLockedLocally = false;
             document.getElementById('wolfAnswerInput').value = '';
             document.getElementById('wolfLockBtn').disabled = false;
             document.getElementById('wolfLockBtn').innerText = 'Lock In Answer';
@@ -545,7 +560,6 @@
           const isPlayerPrompt = state.lwPromptType === 'player';
           document.getElementById('wolfPlayerPicker').classList.toggle('hidden', !isPlayerPrompt);
           document.getElementById('wolfTextWrap').classList.toggle('hidden', isPlayerPrompt);
-
           if (isPlayerPrompt) {
             const choices = players.filter(p => p.connected !== false && p.id !== myToken);
             document.getElementById('wolfPlayerPicker').innerHTML = choices.map(p =>
@@ -573,11 +587,9 @@
             const vetoes = (state.vetoes && state.vetoes[p.id]) ? state.vetoes[p.id] : [];
             const iVetoed = vetoes.includes(myToken);
             const vetoBtn = (!isHost && p.id !== myToken && state.lwAnswers[p.id])
-              ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}' })">${iVetoed ? 'Vetoed' : 'Veto'}</button>`
-              : '';
+              ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}' })">${iVetoed ? 'Vetoed' : 'Veto'}</button>` : '';
             const hostBtn = (isHost && state.lwAnswers[p.id])
-              ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>`
-              : '';
+              ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>` : '';
             return `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>${livesBadge(p)}: <span>${ans}</span></div><div class="vote-controls"><span class="badge-pts ${isUnique ? '' : 'zero'}">${isUnique ? 'UNIQUE' : 'MATCH/OUT'}</span>${hostBtn}${vetoBtn}</div></div>`;
           }).join('');
           document.getElementById('confirmScoresBtn').style.display = isHost ? 'block' : 'none';
@@ -614,6 +626,7 @@
         document.getElementById('scoreList').innerHTML = sorted.map((p, i) =>
           `<div class="vote-item ${p.eliminated ? 'rejected' : ''}"><span>#${i + 1} ${p.name}${livesBadge(p)}</span><strong>${p.score} pts</strong></div>`
         ).join('');
+        document.getElementById('nextRoundBtn').innerText = state.gameType === 'lone-wolf' ? 'Pick Next Prompt' : 'Next Round';
         document.querySelectorAll('#boardView button').forEach(b => b.style.display = isHost ? 'block' : 'none');
       }
 
