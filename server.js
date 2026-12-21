@@ -872,7 +872,7 @@ io.on('connection', (socket) => {
     if (idx === -1) room.vetoes[key].push(found.token);
     else room.vetoes[key].splice(idx, 1);
 
-    const threshold = getVetoThreshold(room, targetId);
+    const threshold = getVetoThreshold(Object.keys(room.players || {}).length);
     if (room.vetoes[key].length >= threshold) {
       if (room.gameType === 'lone-wolf') room.lwRejected[targetId] = !room.lwRejected[targetId];
       else {

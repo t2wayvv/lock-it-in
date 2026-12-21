@@ -719,6 +719,12 @@
         return `<div class="rules-box" style="text-align:center;"><div style="font-size:20px;">${medal}</div><strong>${p.name}</strong><div class="hint" style="margin:2px 0 0;">${p.score} pts${streakTag}</div></div>`;
       }).join('');
     }
+    function getVetoThreshold(playerCount) {
+  if (playerCount >= 8) return 4;
+  if (playerCount >= 6) return 3;
+  if (playerCount >= 4) return 2;
+  return 1;
+}
     socket.on('stateUpdate', (newState) => {
       const prevPhase = state ? state.phase : null;
       state = newState;
@@ -916,7 +922,7 @@
               ? '<span class="badge-pts zero">0 pts</span>'
               : `<span class="badge-pts ${isDup ? 'dup' : ''}">+${pts} pts${isDup ? ' (Same)' : ''}</span>`;
             const vetoBtn = (!isHost && p.id !== myToken && ans)
-              ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}', catIdx: ${idx} })">${iVetoed ? 'Vetoed' : 'Veto'}${vetoes.length ? ` (${vetoes.length})` : ''}</button>` : '';
+              ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}', catIdx: ${idx} })">${iVetoed ? 'Vetoed' : 'Veto'} (${vetoes.length}/${getVetoThreshold(players.length)})</button>` : '';
             const hostCtrl = (isHost && ans) ? `
               <select class="dup-select" onchange="socket.emit('setDupGroup', { targetId: '${p.id}', catIdx: ${idx}, group: this.value })">
                 <option value="" ${grp === '' ? 'selected' : ''}>Unique</option>
