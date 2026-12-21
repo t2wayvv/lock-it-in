@@ -16,6 +16,7 @@ const ROOM_IDLE_TTL_MS = 30 * 60 * 1000;
 const MAX_PLAYERS_PER_ROOM = 15;
 
 const LONE_WOLF_PROMPTS = [
+  // Original prompts
   { text: 'Name your favourite person here', type: 'player', trap: false },
   { text: 'Who in this room is most likely to be late?', type: 'player', trap: false },
   { text: 'Who would survive a zombie apocalypse longest?', type: 'player', trap: false },
@@ -33,7 +34,60 @@ const LONE_WOLF_PROMPTS = [
   { text: 'Name a streaming platform', type: 'text', trap: false },
   { text: 'Name a social media app', type: 'text', trap: false },
   { text: 'Name a fast-food chain', type: 'text', trap: false },
-  { text: 'Name a cartoon or anime character', type: 'text', trap: false }
+  { text: 'Name a cartoon or anime character', type: 'text', trap: false },
+
+  // Music, instruments & culture
+  { text: 'Name a musical instrument', type: 'text', trap: false },
+  { text: 'Name a pop star or solo singer', type: 'text', trap: false },
+  { text: 'Name a rock or hip-hop band', type: 'text', trap: false },
+  { text: 'Name a movie franchise', type: 'text', trap: false },
+  { text: 'Name a superhero', type: 'text', trap: false },
+  { text: 'Name a video game', type: 'text', trap: false },
+  { text: 'Name a sitcom or TV show', type: 'text', trap: false },
+
+  // Food, drink & everyday life
+  { text: 'Name a vegetable', type: 'text', trap: false },
+  { text: 'Name a pizza topping', type: 'text', trap: false },
+  { text: 'Name a coffee shop chain', type: 'text', trap: false },
+  { text: 'Name a cheese', type: 'text', trap: false },
+  { text: 'Name a type of pasta', type: 'text', trap: false },
+  { text: 'Name a cocktail or mocktail', type: 'text', trap: false },
+  { text: 'Name a breakfast food', type: 'text', trap: false },
+  { text: 'Name a chocolate bar', type: 'text', trap: false },
+  { text: 'Name a crisp/chip flavour', type: 'text', trap: false },
+
+  // Places, travel & nature
+  { text: 'Name a country in South America', type: 'text', trap: false },
+  { text: 'Name an Asian country', type: 'text', trap: false },
+  { text: 'Name a US state', type: 'text', trap: false },
+  { text: 'Name a dog breed', type: 'text', trap: false },
+  { text: 'Name a sea creature', type: 'text', trap: false },
+  { text: 'Name a bird', type: 'text', trap: false },
+  { text: 'Name a planet or moon', type: 'text', trap: false },
+  { text: 'Name a weather phenomenon', type: 'text', trap: false },
+
+  // Sports, brands & objects
+  { text: 'Name an Olympic sport', type: 'text', trap: false },
+  { text: 'Name a board or card game', type: 'text', trap: false },
+  { text: 'Name a car brand', type: 'text', trap: false },
+  { text: 'Name a shoe or sneaker brand', type: 'text', trap: false },
+  { text: 'Name a clothing brand', type: 'text', trap: false },
+  { text: 'Name something you find in a backpack', type: 'text', trap: false },
+  { text: 'Name an app on your phone home screen', type: 'text', trap: false },
+  { text: 'Name a superpower', type: 'text', trap: false },
+
+  // More room-player prompts
+  { text: 'Who would win on a trivia game show?', type: 'player', trap: false },
+  { text: 'Who takes the longest to get ready?', type: 'player', trap: false },
+  { text: 'Who is most likely to sleep through an alarm?', type: 'player', trap: false },
+  { text: 'Who orders the safest thing on a menu?', type: 'player', trap: false },
+  { text: 'Who would accidentally start a kitchen fire?', type: 'player', trap: false },
+
+  // Trap prompts (high collision risk)
+  { text: 'Name a month of the year', type: 'text', trap: true },
+  { text: 'Name a coin or bill denomination', type: 'text', trap: true },
+  { text: 'Pick a vowel (A, E, I, O, U)', type: 'text', trap: true },
+  { text: 'Name a compass direction', type: 'text', trap: true }
 ];
 
 const rooms = new Map();
