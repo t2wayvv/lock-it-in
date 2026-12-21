@@ -79,6 +79,7 @@
     .error-text { color: var(--danger); font-size: 14px; font-weight: 700; margin-top: 8px; }
     .hidden { display: none; }
     .hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+    .dev-badge { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; padding: 2px 6px; border-radius: 999px; background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid var(--gold); vertical-align: middle; margin-left: 6px; }
     .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     @media (max-width: 560px) { .rules-grid { grid-template-columns: 1fr; } }
     .rules-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.45; }
@@ -123,7 +124,7 @@
           </ul>
         </div>
         <div class="rules-box">
-          <h4>🐺 Lone Wolf</h4>
+          <h4>🐺 Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
             <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
             <li><strong>Knockout:</strong> Match someone (or miss a Trap prompt) and lose a ❤️. Last wolf standing wins!</li>
@@ -146,7 +147,7 @@
           <small>Letter categories, 8s lock-in, duplicates & vetoes</small>
         </button>
         <button type="button" id="pickLoneWolf" class="game-choice" onclick="selectCreateGame('lone-wolf')">
-          🐺 Lone Wolf
+          🐺 Lone Wolf <span class="dev-badge">In Dev</span>
           <small>Fresh prompt each round, overlap & Knockout lives</small>
         </button>
       </div>
@@ -173,7 +174,7 @@
           </ul>
         </div>
         <div class="rules-box">
-          <h4>🐺 Lone Wolf</h4>
+          <h4>🐺 Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
             <li>Give an answer <strong>no one else</strong> picks.</li>
             <li>Matches cost a ❤️ in Knockout or 0 pts in Points Race.</li>
@@ -202,7 +203,7 @@
             🔤 Lock It In <small>Classic letter categories</small>
           </button>
           <button type="button" id="lobbyGameWolf" class="game-choice" onclick="switchGame('lone-wolf')">
-            🐺 Lone Wolf <small>Overlap prompts & Knockout</small>
+            🐺 Lone Wolf <span class="dev-badge">In Dev</span> <small>Overlap prompts & Knockout</small>
           </button>
         </div>
 
