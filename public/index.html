@@ -400,6 +400,19 @@
       "Book or Author", "App or Website", "Excuse for Being Late", "Bad Habit",
       "Superpower", "Thing You Shouldn't Touch", "Worst Gift"
     ];
+    function syncHostLetterSelect(allowedLetters) {
+      const sel = document.getElementById('hostLetterSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      const pool = Array.isArray(allowedLetters) && allowedLetters.length ? allowedLetters : FULL_ALPHABET;
+      sel.innerHTML = '<option value="">🎲 Random</option>' + pool.map(l => '<option value="' + l + '">' + l + '</option>').join('');
+      if (prev && pool.includes(prev)) sel.value = prev;
+    }
+    function startRoundWithOptionalLetter() {
+      const sel = document.getElementById('hostLetterSelect');
+      const letter = sel ? sel.value : '';
+      socket.emit('startRound', letter ? { letter } : {});
+    }
     function initPresetDropdown() {
       const dd = document.getElementById('presetDropdown');
       if (!dd) return;
@@ -698,6 +711,7 @@
 
       if (state.phase === 'LOBBY') {
         document.getElementById('lobbyView').classList.remove('hidden');
+        syncHostLetterSelect(state.allowedLetters);
         const letterWrap = document.getElementById('letterPickWrap');
         if (letterWrap) letterWrap.classList.toggle('hidden', state.gameType === 'lone-wolf');
         const hostPlayer = state.hostId ? state.players[state.hostId] : null;
