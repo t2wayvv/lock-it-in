@@ -1,3 +1,4 @@
+const checkWordplay = require('./fourward-word-rules');
 const puzzles = require('./fourward-puzzles');
 const errors=[];
 if (!Array.isArray(puzzles) || puzzles.length !== 35) errors.push(`Expected 35 puzzles; found ${puzzles.length}.`);
@@ -9,6 +10,7 @@ for (const [i,p] of puzzles.entries()) {
   if (!Array.isArray(p.words)||p.words.length!==16||new Set(p.words).size!==16) errors.push(`${where}: expected 16 unique words.`);
   if (!Array.isArray(p.linkers)||p.linkers.length!==8||new Set(p.linkers).size!==8) errors.push(`${where}: expected 8 unique linkers.`);
   if (!Array.isArray(p.solutions)||p.solutions.length!==4) { errors.push(`${where}: expected exactly 4 valid linkers.`); continue; }
+  checkWordplay(p, errors);
   const assigned=p.solutions.flatMap(s=>s.words||[]);
   if (p.solutions.some(s=>!p.linkers.includes(s.linker))||new Set(p.solutions.map(s=>s.linker)).size!==4) errors.push(`${where}: invalid or duplicate solution linker.`);
   if (p.solutions.some(s=>!Array.isArray(s.words)||s.words.length!==4||new Set(s.words).size!==4)) errors.push(`${where}: each solution must have 4 unique words.`);

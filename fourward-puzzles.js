@@ -4,212 +4,212 @@
 const addedSets = [
   {
     groups: [
-      ['Things that follow “I can’t”', ['STAND', 'EVEN', 'HELP', 'WAIT']],
+      ['Words after “even”', ['ODDS', 'NUMBER', 'HANDED', 'TEMPERED']],
       ['Words before “breaker”', ['ICE', 'CIRCUIT', 'HEART', 'GROUND']],
-      ['Things you keep after shopping', ['RECEIPT', 'WARRANTY', 'MANUAL', 'PACKAGING']],
-      ['Air movement', ['DRAFT', 'BREEZE', 'FLOW', 'CURRENT']]
+      ['Words after “paper”', ['TRAIL', 'WEIGHT', 'CUT', 'WORK']],
+      ['Words before “air”', ['OPEN', 'HOT', 'FRESH', 'MID']]
     ],
     decoys: [
-      'Types of weather',
-      'Things that can be drawn',
-      'Things that can be frozen',
-      'Things associated with electricity'
+      'Contain an adjacent A–Z pair like AB',
+      'Repeat a Roman numeral letter (IVXLCDM)',
+      'Words after “under”',
+      'Words after “heavy”'
     ]
   },
   {
     groups: [
       ['Informal ways to say “leave”', ['BOUNCE', 'SPLIT', 'DIP', 'BAIL']],
-      ['Things you can draw', ['BATH', 'CONCLUSION', 'CROWD', 'CURTAINS']],
-      ['Things you can crack', ['CODE', 'JOKE', 'EGG', 'SAFE']],
-      ['Things with handles', ['MUG', 'SUITCASE', 'DOOR', 'PAN']]
+      ['Draw ___ (familiar expressions)', ['BATH', 'CONCLUSION', 'CROWD', 'CURTAINS']],
+      ['Crack ___ (familiar expressions)', ['CODE', 'JOKE', 'EGG', 'SAFE']],
+      ['Words before “bell”', ['DOOR', 'SCHOOL', 'DINNER', 'CHURCH']]
     ],
     decoys: [
-      'Things you can break',
-      'Things you can wear',
-      'Things found in a kitchen',
-      'Things associated with banking'
+      'Letters in A–Z order, repeats allowed',
+      'Use exactly three distinct vowels (AEIOU)',
+      'Words after “double”',
+      'Words after “back”'
     ]
   },
   {
     groups: [
       ['Words after “screen”', ['SAVER', 'DOOR', 'TIME', 'TEST']],
-      ['Things you can miss', ['BUS', 'POINT', 'TARGET', 'CHANCE']],
-      ['Things that can be flat', ['TYRE', 'BATTERY', 'SODA', 'NOTE']],
-      ['Things you can save', ['SEAT', 'FILE', 'FACE', 'GAME']]
+      ['Off-___ (position, pitch or rhythm)', ['SIDE', 'SHORE', 'KEY', 'BEAT']],
+      ['Can go flat through loss of charge or fizz', ['BATTERY', 'SODA', 'BEER', 'CHAMPAGNE']],
+      ['Words before “book”', ['NOTE', 'CASE', 'TEXT', 'COOK']]
     ],
     decoys: [
-      'Things you can lose',
-      'Things found in a car',
-      'Things you can check',
-      'Things you can play'
+      'Contain a doubled vowel',
+      'Contain an adjacent A–Z pair like AB',
+      'Words after “back”',
+      'Words after “bed”'
     ]
   },
   {
     groups: [
-      ['Things you can lose', ['TEMPER', 'SLEEP', 'TRACK', 'TOUCH']],
-      ['Things you can hold', ['BREATH', 'GRUDGE', 'MEETING', 'TONGUE']],
-      ['Things you can break', ['SILENCE', 'PROMISE', 'RECORD', 'HABIT']],
-      ['Things you can make', ['SCENE', 'POINT', 'EFFORT', 'LIVING']]
+      ['Lose your ___', ['TEMPER', 'BALANCE', 'TOUCH', 'COOL']],
+      ['Hold your ___ (orders to wait or be quiet)', ['BREATH', 'TONGUE', 'HORSES', 'FIRE']],
+      ['Break the ___', ['SILENCE', 'ICE', 'LAW', 'NEWS']],
+      ['Make a ___', ['SCENE', 'WISH', 'TOAST', 'SPEECH']]
     ],
     decoys: [
-      'Things you can find',
-      'Things you can keep',
-      'Things you can tell',
-      'Things you can change'
+      'Words after “free”',
+      'Contain just one vowel (A, E, I, O, U)',
+      'Five-letter words',
+      'Begin with two consonants'
     ]
   },
   {
     groups: [
-      ['Words before “light”', ['TRAFFIC', 'PORCH', 'GREEN', 'CANDLE']],
+      ['Words before “light”', ['SUN', 'PORCH', 'CANDLE', 'FLASH']],
       ['Words after “high”', ['SCHOOL', 'HORSE', 'FIVE', 'TIDE']],
-      ['Things you can blow', ['WHISTLE', 'FUSE', 'KISS', 'BUBBLE']],
-      ['Things you can cross', ['STREET', 'FINGERS', 'LINE', 'WIRES']]
+      ['Words before “blower”', ['WHISTLE', 'LEAF', 'SNOW', 'GLASS']],
+      ['Words after “street”', ['WISE', 'SMART', 'FOOD', 'WEAR']]
     ],
     decoys: [
-      'Words before “way”',
-      'Things associated with driving',
-      'Things you can throw',
-      'Things associated with the sea'
+      'Words after “race”',
+      'Words after “fast”',
+      'Contain a letter twice in a row',
+      'Four letters with two vowels in the middle'
     ]
   },
   {
     groups: [
-      ['Things you can book', ['FLIGHT', 'TABLE', 'HOTEL', 'APPOINTMENT']],
-      ['Things you can file', ['TAXES', 'NAILS', 'COMPLAINT', 'DOCUMENTS']],
-      ['Things you can run', ['BATH', 'BUSINESS', 'ERRANDS', 'RISK']],
-      ['Things you can set', ['ALARM', 'RECORD', 'BOUNDARY', 'DATE']]
+      ['Words before “book”', ['CHEQUE', 'COOK', 'TEXT', 'NOTE']],
+      ['Words after “file”', ['NAME', 'CABINET', 'SIZE', 'FORMAT']],
+      ['Run a ___', ['BATH', 'RISK', 'FEVER', 'MILE']],
+      ['Set a ___', ['GOAL', 'TIMER', 'TRAP', 'PRECEDENT']]
     ],
     decoys: [
-      'Things you can make',
-      'Things you can cancel',
-      'Things you can arrange',
-      'Things you can manage'
+      'Contain an adjacent A–Z pair like AB',
+      'Words after “high”',
+      'Words after “target”',
+      'Words after “personal”'
     ]
   },
   {
     groups: [
-      ['Words before “out”', ['FIGURE', 'WEAR', 'PHASE', 'POINT']],
-      ['Tools', ['WRENCH', 'PLIERS', 'LEVEL', 'CHISEL']],
-      ['Things you can spill', ['BEANS', 'TEA', 'SECRETS', 'GUTS']],
-      ['Things associated with a crown', ['TOOTH', 'KING', 'BOTTLE', 'TREE']]
+      ['___ out (solve, exhaust, discontinue or withdraw)', ['FIGURE', 'WEAR', 'PHASE', 'OPT']],
+      ['Words before “driver”', ['SCREW', 'BUS', 'TAXI', 'PILE']],
+      ['Spill ___ (familiar expressions)', ['BEANS', 'TEA', 'GUTS', 'BLOOD']],
+      ['Things with a crown', ['TOOTH', 'KING', 'BOTTLE', 'TREE']]
     ],
     decoys: [
-      'Things you can wear',
-      'Things you can swallow',
-      'Things you can build',
-      'Things associated with royalty'
+      'Contain a doubled vowel',
+      'Contain two different vowels side by side',
+      'Words after “family”',
+      'Words after “baby”'
     ]
   },
   {
     groups: [
-      ['Things you can roll', ['EYES', 'SLEEVES', 'DICE', 'CREDITS']],
-      ['Things you can check', ['LUGGAGE', 'PULSE', 'SPELLING', 'BOX']],
-      ['Things you can plant', ['IDEA', 'TREE', 'EVIDENCE', 'KISS']],
-      ['Things you can tell', ['TIME', 'JOKE', 'STORY', 'LIE']]
+      ['Roll the ___', ['DICE', 'CREDITS', 'TAPE', 'CARPET']],
+      ['Words after “check”', ['MATE', 'POINT', 'LIST', 'MARK']],
+      ['Plant a ___', ['SEED', 'TREE', 'KISS', 'FLAG']],
+      ['Tell a ___', ['JOKE', 'STORY', 'LIE', 'TALE']]
     ],
     decoys: [
-      'Things you can throw',
-      'Things you can read',
-      'Things you can wear',
-      'Things you can hide'
+      'Contain a letter twice in a row',
+      'Words after “fairy”',
+      'Words after “bed”',
+      'Contain the letter K'
     ]
   },
   {
     groups: [
-      ['Ways to pass the time', ['DOODLE', 'DAYDREAM', 'SCROLL', 'PEOPLE-WATCH']],
-      ['Things that can be awkward', ['SILENCE', 'HUG', 'CONVERSATION', 'ENCOUNTER']],
-      ['Things associated with “draft”', ['BEER', 'EMAIL', 'HORSE', 'CONSTITUTION']],
+      ['Words before “dream”', ['DAY', 'PIPE', 'FEVER', 'BAD']],
+      ['Words before “silence”', ['RADIO', 'DEAD', 'COMPLETE', 'STONY']],
+      ['Words after “draft”', ['BEER', 'HORSE', 'PICK', 'DODGER']],
       ['Words after “brain”', ['FREEZE', 'STORM', 'WASH', 'CHILD']]
     ],
     decoys: [
-      'Things you can postpone',
-      'Things associated with school',
-      'Things you can watch',
-      'Things you can drink'
+      'Same vowel one letter apart, as in EVE',
+      'Words after “snow”',
+      'Words after “horse”',
+      'Words after “deep”'
     ]
   },
   {
     groups: [
-      ['Words after “green”', ['THUMB', 'LIGHT', 'HORN', 'SALAD']],
-      ['Things you can take', ['PHOTO', 'HINT', 'SEAT', 'BREATH']],
-      ['Things you can break', ['ICE', 'RECORD', 'PROMISE', 'HABIT']],
-      ['Things associated with a queue', ['LINE', 'TICKET', 'WAIT', 'NUMBER']]
+      ['One-word compounds ending in “drop”', ['RAIN', 'TEAR', 'DEW', 'GUM']],
+      ['Words before “print”', ['FINGER', 'FOOT', 'BLUE', 'FINE']],
+      ['Break a ___', ['RECORD', 'PROMISE', 'HABIT', 'LEG']],
+      ['Words after “punch”', ['LINE', 'CARD', 'BOWL', 'BAG']]
     ],
     decoys: [
-      'Things you can make',
-      'Things associated with music',
-      'Things you can throw',
-      'Things associated with traffic'
+      'End in consonant + E (including YE)',
+      'Contain two different vowels side by side',
+      'Body parts below the waist',
+      'Penalties in football'
     ]
   },
   {
     groups: [
       ['Words before “proof”', ['BULLET', 'WATER', 'FIRE', 'SOUND']],
       ['Words that sound like letters', ['BEE', 'SEA', 'TEA', 'WHY']],
-      ['Parts of a book', ['SPINE', 'PREFACE', 'CHAPTER', 'INDEX']],
-      ['Words meaning to confuse', ['BAFFLE', 'PERPLEX', 'BEWILDER', 'FLUMMOX']]
+      ['Structural parts of a book', ['SPINE', 'PREFACE', 'CHAPTER', 'INDEX']],
+      ['Words after “cross”', ['WORD', 'WALK', 'BOW', 'EXAMINATION']]
     ],
     decoys: [
-      'Types of insects',
-      'Things associated with swimming',
-      'Parts of a skeleton',
-      'Things that produce heat'
+      'End in consonant + E (including YE)',
+      'Have exactly one repeated letter, used twice',
+      'Drinks served hot or iced',
+      'Words after “salt”'
     ]
   },
   {
     groups: [
       ['Words after “blind”', ['DATE', 'SPOT', 'FAITH', 'SIDE']],
-      ['Words meaning reluctant', ['HESITANT', 'AVERSE', 'UNWILLING', 'LOATH']],
-      ['Words containing colour names', ['CREDIT', 'YELLOWISH', 'BROWNIE', 'PINKY']],
+      ['Words expressing reluctance or opposition', ['LEERY', 'AVERSE', 'UNWILLING', 'LOATH']],
+      ['Hide a colour of at least three letters', ['CREDIT', 'TANGLED', 'BROWNIE', 'PINKY']],
       ['Things measured in degrees', ['ANGLES', 'TEMPERATURE', 'LATITUDE', 'LONGITUDE']]
     ],
     decoys: [
-      'Types of desserts',
-      'Religious ceremonies',
-      'Things associated with dating',
-      'Units of distance'
+      'Contain two different vowels side by side',
+      'End in Y or IE',
+      'Words after “double”',
+      'Words after “high”'
     ]
   },
   {
     groups: [
       ['Things with teeth but no mouth', ['COMB', 'ZIPPER', 'SAW', 'COG']],
-      ['Boxing terminology', ['ROUND', 'CORNER', 'RING', 'HOOK']],
+      ['Boxing terms', ['JAB', 'CORNER', 'RING', 'HOOK']],
       ['Words meaning to criticise severely', ['SLAM', 'LAMBASTE', 'BERATE', 'CASTIGATE']],
-      ['Words that form new words if first letter removed', ['CHAIR', 'PLATE', 'TRAIN', 'BREAD']]
+      ['Drop the first letter to leave a four-letter word', ['CHAIR', 'PLATE', 'TRAIN', 'BREAD']]
     ],
     decoys: [
-      'Jewellery',
-      'Dental equipment',
-      'Types of furniture',
-      'Things found in a bakery'
+      'Contain a pair from QWERTYUIOP in order, side by side',
+      'Words after “left”',
+      'Words after “bread”',
+      'Words after “wedding”'
     ]
   },
   {
     groups: [
-      ['Words after “cold”', ['SHOULDER', 'TURKEY', 'FEET', 'CASE']],
-      ['Words containing hidden animals', ['CATALOGUE', 'DOGMA', 'SCOWL', 'BEARABLE']],
-      ['Courtroom terminology', ['OBJECTION', 'VERDICT', 'WITNESS', 'JURY']],
-      ['Words meaning unoriginal or overused', ['BANAL', 'TRITE', 'HACKNEYED', 'CLICHED']]
+      ['Words after “cold”', ['SHOULDER', 'TURKEY', 'FEET', 'SNAP']],
+      ['Hide a three-letter animal', ['CATALOGUE', 'DOGMA', 'SCOWL', 'RAMPAGE']],
+      ['Jury trial terms', ['OBJECTION', 'VERDICT', 'WITNESS', 'JURY']],
+      ['Words meaning unoriginal or overused', ['BANAL', 'TRITE', 'STALE', 'CLICHED']]
     ],
     decoys: [
-      'Christmas dinner',
-      'Parts of the body',
-      'Types of birds',
-      'Things worn in winter'
+      'Contain two different vowels side by side',
+      'Contain an adjacent A–Z pair like AB',
+      'Body parts',
+      'People in a courtroom'
     ]
   },
   {
     groups: [
       ['Homophones of numbers', ['WON', 'TOO', 'ATE', 'FOR']],
-      ['Magician accessories', ['WAND', 'RABBIT', 'CAPE', 'TOP HAT']],
+      ['Classic magician’s props or costume pieces', ['WAND', 'RABBIT', 'CAPE', 'HAT']],
       ['Words before “board”', ['KEY', 'SKATE', 'DASH', 'CUP']],
-      ['Words describing someone easily deceived', ['GULLIBLE', 'NAIVE', 'CREDULOUS', 'UNSUSPECTING']]
+      ['Words after “blind”', ['SPOT', 'DATE', 'FAITH', 'FOLD']]
     ],
     decoys: [
-      'Kitchen utensils',
-      'Types of transport',
-      'Things associated with royalty',
-      'Things associated with eating'
+      'Words after “magic”',
+      'Words after “top”',
+      'Words after “hot”',
+      'End in ATE'
     ]
   }
 ];
@@ -218,16 +218,16 @@ const newSets = [
   // Puzzle 16
   {
     groups: [
-      ['Words after “paper”', ['TRAIL', 'CUT', 'WEIGHT', 'CLIP']],
-      ['Words with a silent initial letter', ['KNIFE', 'GNOME', 'PSALM', 'WRIST']],
-      ['Typography terminology', ['SERIF', 'KERNING', 'ITALICS', 'BASELINE']],
-      ['Expressions of disbelief', ['NO WAY', 'AS IF', 'GET OUT!', "YOU'RE KIDDING"]]
+      ['Words after “paper”', ['TRAIL', 'BAG', 'WEIGHT', 'CLIP']],
+      ['Words with a silent initial letter', ['KNEE', 'GNOME', 'PSALM', 'WRIST']],
+      ['Typography terms', ['SERIF', 'KERNING', 'ITALICS', 'BASELINE']],
+      ['Words after “short”', ['HAND', 'LIST', 'CHANGE', 'FALL']]
     ],
     decoys: [
-      'Garden ornaments',
-      'Religious terminology',
-      'Things associated with exercise',
-      'Ways to give permission'
+      'End in consonant + E (including YE)',
+      'Body parts',
+      'Words after “hand”',
+      'Words after “shopping”'
     ]
   },
 
@@ -237,29 +237,29 @@ const newSets = [
       ['Words after “black”', ['MAIL', 'BIRD', 'BERRY', 'OUT']],
       ['Computer mouse actions', ['SCROLL', 'CLICK', 'DRAG', 'HOVER']],
       ['Words meaning very small', ['MINUTE', 'TINY', 'MICROSCOPIC', 'MINUSCULE']],
-      ['Things with a face but no eyes', ['CLOCK', 'COIN', 'DICE', 'CLIFF']]
+      ['Things with a face but no eyes', ['CLOCK', 'COIN', 'DIE', 'CLIFF']]
     ],
     decoys: [
-      'Types of fruit',
-      'Things delivered by post',
-      'Things associated with gambling',
-      'Things associated with climbing'
+      'Contain a double consonant',
+      'Words after “blue”',
+      'Words after “double”',
+      'Words after “rock”'
     ]
   },
 
   // Puzzle 18
   {
     groups: [
-      ['Words before “stone”', ['MILE', 'GEM', 'LIME', 'SAND']],
-      ['Informal terms of address', ['MATE', 'BUDDY', 'PAL', 'CHAMP']],
+      ['Words before “stone”', ['MILE', 'GEM', 'LIME', 'HEAD']],
+      ['Friendly ways to address someone', ['MATE', 'BUDDY', 'PAL', 'CHAMP']],
       ['Words whose meaning changes with syllable stress', ['PRESENT', 'OBJECT', 'CONDUCT', 'PRODUCE']],
-      ['Words meaning talkative', ['CHATTY', 'GABBY', 'LOQUACIOUS', 'GARRULOUS']]
+      ['Words before “box”', ['CHAT', 'MAIL', 'TOOL', 'MATCH']]
     ],
     decoys: [
-      'Types of fruit',
-      'Christmas gifts',
-      'Things associated with athletics',
-      'Units of measurement'
+      'Words after “school”',
+      'Words after “play”',
+      'Words after “pen”',
+      'Five-letter words'
     ]
   },
 
@@ -267,15 +267,15 @@ const newSets = [
   {
     groups: [
       ['Words after “ghost”', ['TOWN', 'WRITER', 'STORY', 'SHIP']],
-      ['Words meaning suspicious', ['FISHY', 'DODGY', 'SKETCHY', 'QUESTIONABLE']],
-      ['Things with strings', ['KITE', 'MARIONETTE', 'VIOLIN', 'YO-YO']],
+      ['___ line in sport, comedy or palmistry', ['FISHING', 'PUNCH', 'BASE', 'LIFE']],
+      ['Things operated or played using strings', ['KITE', 'MARIONETTE', 'VIOLIN', 'YO-YO']],
       ['Palindromes', ['LEVEL', 'RADAR', 'CIVIC', 'ROTOR']]
     ],
     decoys: [
-      'Types of boats',
-      'Things associated with fishing',
-      'Types of vehicles',
-      'Things associated with music'
+      'Contain an adjacent A–Z pair like AB',
+      'Have exactly one repeated letter, used twice',
+      'Words after “space”',
+      'Words after “high”'
     ]
   },
 
@@ -283,15 +283,15 @@ const newSets = [
   {
     groups: [
       ['Words before “ball”', ['SNOW', 'MEAT', 'FOOT', 'CRYSTAL']],
-      ['Computer keyboard keys', ['ESCAPE', 'SHIFT', 'CONTROL', 'ENTER']],
       ['Animal sounds', ['BARK', 'HISS', 'ROAR', 'BUZZ']],
-      ['Excessively eager-to-please behaviour', ['FAWNING', 'OBSEQUIOUS', 'INGRATIATING', 'SERVILE']]
+      ['Computer keyboard keys', ['DELETE', 'SHIFT', 'TAB', 'ENTER']],
+      ['Form a single word with “room” at the end', ['CLASS', 'SHOW', 'MUSH', 'BED']]
     ],
     decoys: [
-      'Things found in a freezer',
-      'Types of jewellery',
-      'Things associated with prisons',
-      'Parts of the human body'
+      'Contain a double consonant',
+      'Letters in A–Z order, repeats allowed',
+      'Words after “dog”',
+      'Words after “ground”'
     ]
   },
 
@@ -299,31 +299,31 @@ const newSets = [
   {
     groups: [
       ['Words after “double”', ['DATE', 'DUTCH', 'TROUBLE', 'AGENT']],
-      ['Auction terminology', ['BID', 'GAVEL', 'RESERVE', 'LOT']],
-      ['Colours that are also surnames', ['WHITE', 'BROWN', 'BLACK', 'GREEN']],
+      ['Auction terms', ['BID', 'GAVEL', 'RESERVE', 'LOT']],
+      ['Colours that are also common surnames', ['WHITE', 'BROWN', 'BLACK', 'GREY']],
       ['Words meaning an increase', ['SURGE', 'SPIKE', 'UPSWING', 'UPTICK']]
     ],
     decoys: [
-      'Nationalities',
-      'Things associated with spies',
-      'Types of furniture',
-      'Things associated with electricity'
+      'Words after “power”',
+      'Words after “secret”',
+      'Words after “blind”',
+      'Start with a vowel (A, E, I, O, U)'
     ]
   },
 
   // Puzzle 22
   {
     groups: [
-      ['Words containing hidden numbers', ['STONE', 'TWOFOLD', 'FREIGHT', 'NINETY']],
-      ['Things associated with a judge', ['ROBE', 'BENCH', 'SENTENCE', 'GAVEL']],
+      ['Hide a number from one to nine', ['STONE', 'NETWORK', 'FREIGHT', 'CANINE']],
+      ['Items or terms linked to a judge', ['ROBE', 'BENCH', 'SENTENCE', 'GAVEL']],
       ['Words meaning to reduce in severity', ['MITIGATE', 'ALLEVIATE', 'EASE', 'LESSEN']],
-      ['Actions associated with nervous hands', ['FIDGET', 'WRING', 'CLENCH', 'TWIDDLE']]
+      ['Words after “finger”', ['PRINT', 'TIP', 'NAIL', 'FOOD']]
     ],
     decoys: [
-      'Types of clothing',
-      'Units of distance',
-      'Types of furniture',
-      'Things associated with transport'
+      'Contain a letter twice in a row',
+      'Use exactly three distinct vowels (AEIOU)',
+      'Furniture found in a courtroom',
+      'Words after “dog”'
     ]
   },
 
@@ -331,15 +331,15 @@ const newSets = [
   {
     groups: [
       ['Words after “hot”', ['DOG', 'HEAD', 'LINE', 'SPOT']],
-      ['Detective terminology', ['CLUE', 'SUSPECT', 'ALIBI', 'MOTIVE']],
-      ['Words that reverse to form a different word beginning with P', ['STOP', 'TRAP', 'LOOP', 'SNAP']],
-      ['Words describing a difficult situation', ['DILEMMA', 'PREDICAMENT', 'QUANDARY', 'FIX']]
+      ['Criminal investigation terms', ['SUSPECT', 'ALIBI', 'MOTIVE', 'EVIDENCE']],
+      ['Reverse to make a word starting with P', ['STOP', 'TRAP', 'LOOP', 'SNAP']],
+      ['Nouns for a difficult situation', ['DILEMMA', 'PREDICAMENT', 'QUANDARY', 'BIND']]
     ],
     decoys: [
-      'Types of animals',
-      'Parts of the body',
-      'Things found in a kitchen',
-      'Things associated with photography'
+      'End in consonant + E (including YE)',
+      'Contain an adjacent A–Z pair like AB',
+      'Words after “speed”',
+      'Words after “bus”'
     ]
   },
 
@@ -349,13 +349,13 @@ const newSets = [
       ['Words before “fish”', ['STAR', 'JELLY', 'CAT', 'SWORD']],
       ['Words meaning to complain', ['MOAN', 'GRUMBLE', 'WHINE', 'GRIPE']],
       ['Containers with a neck', ['BOTTLE', 'DECANTER', 'VASE', 'FLASK']],
-      ['Words meaning short-lived', ['FLEETING', 'BRIEF', 'EPHEMERAL', 'MOMENTARY']]
+      ['Words before “case”', ['BRIEF', 'SHOW', 'SUIT', 'BOOK']]
     ],
     decoys: [
-      'Things found in space',
-      'Types of desserts',
-      'Weapons',
-      'Things associated with singing'
+      'Contain two different vowels side by side',
+      'Contain a letter twice in a row',
+      'Words after “sea”',
+      'Words after “wine”'
     ]
   },
 
@@ -363,15 +363,15 @@ const newSets = [
   {
     groups: [
       ['Words after “moon”', ['LIGHT', 'WALK', 'SHOT', 'STONE']],
-      ['Words that are nouns and verbs involving money', ['CASH', 'BANK', 'FUND', 'CREDIT']],
+      ['Financial nouns also used as financial verbs', ['CASH', 'BANK', 'FUND', 'CREDIT']],
       ['Words made negative by adding “in”', ['ACTIVE', 'DIRECT', 'COMPLETE', 'VISIBLE']],
       ['Words meaning difficult to understand', ['CRYPTIC', 'OPAQUE', 'ENIGMATIC', 'ARCANE']]
     ],
     decoys: [
-      'Types of rocks',
-      'Things associated with basketball',
-      'Words meaning transparent',
-      'Things associated with telescopes'
+      'Begin and end with a vowel (A, E, I, O, U)',
+      'Contain an adjacent A–Z pair like AB',
+      'Words after “sun”',
+      'Words before “card”'
     ]
   },
 
@@ -379,15 +379,15 @@ const newSets = [
   {
     groups: [
       ['Words before “work”', ['FRAME', 'NET', 'HOME', 'CLOCK']],
-      ['Pirate associations', ['PATCH', 'PLANK', 'PARROT', 'TREASURE']],
+      ['Add “ship” to make an abstract noun', ['FRIEND', 'OWNER', 'PARTNER', 'MEMBER']],
       ['Words ending in a silent B', ['COMB', 'LAMB', 'THUMB', 'CRUMB']],
-      ['Words meaning exceptionally careful', ['METICULOUS', 'THOROUGH', 'PAINSTAKING', 'FASTIDIOUS']]
+      ['Words meaning very careful', ['METICULOUS', 'THOROUGH', 'PAINSTAKING', 'FASTIDIOUS']]
     ],
     decoys: [
-      'Types of birds',
-      'Things found in a bakery',
-      'Things worn on your face',
-      'Things associated with computers'
+      'Contain an adjacent A–Z pair like AB',
+      'Have exactly one repeated letter, used twice',
+      'Words after “picture”',
+      'Words after “time”'
     ]
   },
 
@@ -395,15 +395,15 @@ const newSets = [
   {
     groups: [
       ['Words after “under”', ['COVER', 'DOG', 'GROUND', 'STUDY']],
-      ['Traditional good-luck charms', ['HORSESHOE', 'FOUR-LEAF CLOVER', "RABBIT'S FOOT", 'LUCKY PENNY']],
-      ['Printing press terminology', ['INK', 'TYPE', 'PLATE', 'IMPRESSION']],
-      ['Words meaning to avoid giving a direct answer', ['EVADE', 'DODGE', 'PREVARICATE', 'EQUIVOCATE']]
+      ['Words before “shoe”', ['HORSE', 'SNOW', 'GUM', 'BRAKE']],
+      ['Printing terminology', ['INK', 'TYPE', 'PLATE', 'IMPRESSION']],
+      ['Avoid giving a direct answer', ['EVADE', 'DODGE', 'PREVARICATE', 'EQUIVOCATE']]
     ],
     decoys: [
-      'Types of pets',
-      'Things found underground',
-      'Things associated with gardening',
-      'Academic qualifications'
+      'Contain two different vowels side by side',
+      'Have exactly one repeated letter, used twice',
+      'Words after “snow”',
+      'Animals'
     ]
   },
 
@@ -411,15 +411,15 @@ const newSets = [
   {
     groups: [
       ['Words before “line”', ['DEAD', 'PUNCH', 'PIPE', 'SKY']],
-      ['Orchestra conductor associations', ['BATON', 'SCORE', 'PODIUM', 'TEMPO']],
-      ['Words with opposite meanings', ['DUST', 'CLEAVE', 'SANCTION', 'BOLT']],
+      ['Things an orchestra conductor uses or sets', ['BATON', 'STAND', 'PODIUM', 'TEMPO']],
+      ['Verbs with opposing senses', ['DUST', 'CLEAVE', 'SANCTION', 'SCREEN']],
       ['Words meaning lacking enthusiasm', ['TEPID', 'LUKEWARM', 'HALF-HEARTED', 'LISTLESS']]
     ],
     decoys: [
-      'Types of sports equipment',
-      'Things associated with plumbing',
-      'Things associated with cleaning',
-      'Things found in a courtroom'
+      'End in consonant + E (including YE)',
+      'Use exactly three distinct vowels (AEIOU)',
+      'Words after “water”',
+      'Words after “big”'
     ]
   },
 
@@ -427,15 +427,15 @@ const newSets = [
   {
     groups: [
       ['Words after “blue”', ['PRINT', 'BERRY', 'TOOTH', 'BIRD']],
-      ['Board meeting terminology', ['AGENDA', 'MINUTES', 'MOTION', 'QUORUM']],
+      ['Formal meeting terms', ['AGENDA', 'MINUTES', 'MOTION', 'QUORUM']],
       ['Words meaning to copy someone', ['MIMIC', 'IMITATE', 'EMULATE', 'IMPERSONATE']],
-      ['Words containing consecutive repeated vowels other than OO', ['AARDVARK', 'VACUUM', 'EERIE', 'SKIING']]
+      ['Contain a doubled vowel other than OO', ['AARDVARK', 'VACUUM', 'EERIE', 'SKIING']]
     ],
     decoys: [
-      'Types of fruit',
-      'Things associated with dentistry',
-      'Units of time',
-      'Types of animals'
+      'Start and end with the same letter',
+      'Contain two different vowels side by side',
+      'Words after “black”',
+      'Animals'
     ]
   },
 
@@ -443,47 +443,47 @@ const newSets = [
   {
     groups: [
       ['Words before “head”', ['ARROW', 'FIGURE', 'LETTER', 'BULK']],
-      ['Words that are first names and common nouns', ['ROSE', 'GRACE', 'HOPE', 'FAITH']],
-      ['Video game controller features', ['JOYSTICK', 'TRIGGER', 'VIBRATION', 'D-PAD']],
+      ['Feminine names that are also abstract nouns', ['CHARITY', 'GRACE', 'HOPE', 'FAITH']],
+      ['Game controller inputs', ['JOYSTICK', 'TRIGGER', 'BUTTON', 'D-PAD']],
       ['Words meaning to praise', ['EXTOL', 'LAUD', 'EULOGISE', 'EXALT']]
     ],
     decoys: [
-      'Types of flowers',
-      'Things associated with archery',
-      'Religious buildings',
-      'Things found in a post office'
+      'Contain two different vowels side by side',
+      'Words after “love”',
+      'Words after “chain”',
+      'Words after “capital”'
     ]
   },
 
   // Puzzle 31
   {
     groups: [
-      ['Words after “cross”', ['ROAD', 'WORD', 'BOW', 'FIRE']],
-      ['Email terminology', ['SUBJECT', 'ATTACHMENT', 'INBOX', 'RECIPIENT']],
+      ['Words after “cross”', ['ROAD', 'WORD', 'BOW', 'STITCH']],
+      ['Email terms', ['SUBJECT', 'ATTACHMENT', 'INBOX', 'RECIPIENT']],
       ['Words meaning to move stealthily', ['SNEAK', 'CREEP', 'TIPTOE', 'SLINK']],
-      ['Cutting or suggestive remarks', ['DIG', 'BARB', 'JIBE', 'INNUENDO']]
+      ['Words before “ball”', ['CURVE', 'BASE', 'EYE', 'SNOW']]
     ],
     decoys: [
-      'Things associated with warfare',
-      'Types of weapons',
-      'Things associated with ballet',
-      'Things associated with gardening'
+      'End in consonant + E (including YE)',
+      'Words after “back”',
+      'Words after “chain”',
+      'Words after “snow”'
     ]
   },
 
   // Puzzle 32
   {
     groups: [
-      ['Words before “man”', ['SNOW', 'BAT', 'SUPER', 'IRON']],
-      ['Tailoring terminology', ['HEM', 'SEAM', 'DART', 'BASTE']],
-      ['Words containing hidden body parts', ['HEARTY', 'ELBOWROOM', 'CHINCHILLA', 'LEGACY']],
+      ['Words before “man”, including hero names', ['SNOW', 'BAT', 'SUPER', 'SPIDER']],
+      ['Sewing terms', ['HEM', 'SEAM', 'DART', 'BASTE']],
+      ['Hide a body part of three or more letters', ['HEARTY', 'ELBOWROOM', 'CHINCHILLA', 'LEGACY']],
       ['Words meaning stubborn', ['OBSTINATE', 'ADAMANT', 'INTRANSIGENT', 'UNYIELDING']]
     ],
     decoys: [
-      'Types of metal',
-      'Things associated with winter',
-      'Types of animals',
-      'Things associated with cooking'
+      'Contain two different vowels side by side',
+      'Contain a letter at least three times',
+      'Animal names',
+      'Words before “ball”'
     ]
   },
 
@@ -491,15 +491,15 @@ const newSets = [
   {
     groups: [
       ['Words after “eye”', ['LASH', 'BROW', 'WITNESS', 'SORE']],
-      ['Words meaning to postpone', ['DEFER', 'DELAY', 'ADJOURN', 'RESCHEDULE']],
-      ['Things associated with a beach holiday', ['SUNSCREEN', 'PARASOL', 'SANDCASTLE', 'FLIP-FLOPS']],
-      ['Words derived from names associated with planets', ['MERCURIAL', 'VENUSIAN', 'MARTIAN', 'SATURNINE']]
+      ['Words meaning to postpone', ['DEFER', 'DELAY', 'ADJOURN', 'SHELVE']],
+      ['Words before “block”', ['SUN', 'ROAD', 'CELL', 'CINDER']],
+      ['Adjectives linked to planets by name', ['MERCURIAL', 'VENUSIAN', 'MARTIAN', 'SATURNINE']]
     ],
     decoys: [
-      'Things associated with a courtroom',
-      'Types of footwear',
-      'Things associated with makeup',
-      'Things associated with construction'
+      'End in consonant + E (including YE)',
+      'Courtroom terms',
+      'Words after “sun”',
+      'Words after “prison”'
     ]
   },
 
@@ -507,15 +507,15 @@ const newSets = [
   {
     groups: [
       ['Words before “cake”', ['CUP', 'PAN', 'CHEESE', 'SHORT']],
-      ['Weather forecast terminology', ['HUMIDITY', 'PRECIPITATION', 'PRESSURE', 'VISIBILITY']],
+      ['Weather forecast terms', ['HUMIDITY', 'PRECIPITATION', 'PRESSURE', 'VISIBILITY']],
       ['Words made from the same four letters', ['EAST', 'EATS', 'SEAT', 'TEAS']],
       ['Words describing wasteful spending or spenders', ['EXTRAVAGANT', 'PRODIGAL', 'PROFLIGATE', 'SPENDTHRIFT']]
     ],
     decoys: [
-      'Things associated with navigation',
-      'Types of desserts',
-      'Compass directions',
-      'Types of furniture'
+      'End in consonant + E (including YE)',
+      'Repeat a Roman numeral letter (IVXLCDM)',
+      'Forecast figures often given as percentages',
+      'Words after “air”'
     ]
   },
 
@@ -523,15 +523,15 @@ const newSets = [
   {
     groups: [
       ['Words after “back”', ['PACK', 'BONE', 'STAGE', 'DROP']],
-      ['Chess terminology', ['CLOCK', 'CHECKMATE', 'OPENING', 'GAMBIT']],
+      ['Chess terms', ['CLOCK', 'CHECKMATE', 'OPENING', 'GAMBIT']],
       ['Words pronounced differently depending on meaning', ['WIND', 'TEAR', 'BOW', 'LEAD']],
       ['Words describing a desire to cause harm', ['MALICIOUS', 'MALEVOLENT', 'SPITEFUL', 'VINDICTIVE']]
     ],
     decoys: [
-      'Parts of the skeleton',
-      'Things associated with archery',
-      'Types of weather',
-      'Things associated with the theatre'
+      'Contain two different vowels side by side',
+      'Use exactly three distinct vowels (AEIOU)',
+      'Words after “head”',
+      'Words after “grand”'
     ]
   }
 ];
