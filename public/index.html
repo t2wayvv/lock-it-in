@@ -152,6 +152,12 @@
     .badge-chip { border-radius:5px; }
     .room-box,.fw-grid { border-radius:7px; }
     .fw-word { border-radius:5px; }
+    .fw-blank { display:inline-block; width:.75em; margin:0 .08em; color:transparent; border-bottom:2px solid var(--accent); background:rgba(229,9,20,.12); }
+    .fw-letter { text-decoration:underline 2px var(--accent); text-underline-offset:2px; }
+    .fw-help { font-size:14px; line-height:1.45; margin:8px 0 12px; }
+    .fw-help summary { cursor:pointer; font-weight:700; }
+    .fw-help ul { margin:8px 0; padding-left:1.3em; }
+    .fw-help li + li { margin-top:6px; }
     .fourward-feature { min-height:235px; margin:18px 0 30px; padding:32px; color:#fff; background:linear-gradient(90deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.74) 50%,rgba(0,0,0,.18) 100%),linear-gradient(135deg,#402023,#161616 55%,#292929); border:0; border-left:5px solid var(--accent); display:grid; grid-template-columns:1fr auto; gap:8px 20px; align-items:end; }
     .fourward-kicker { color:#ff5b61; font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
     .fourward-feature h2 { margin:5px 0 8px; font-size:clamp(34px,7vw,54px); }
@@ -231,8 +237,23 @@
 
     <div id="fourwardScreen" class="card hidden">
       <div class="top-bar"><h1 style="margin:0">FourWard</h1><span class="badge-chip">Daily Puzzle</span></div>
-      <p class="hint">Choose a possible linker, then gather the four words that belong with it. Build four groups from the word cards.</p>
-      <div id="fwUnavailable" class="hidden"></div>
+      <p class="hint">Choose a linker and its four words. Each <span class="fw-blank" aria-label="blank">_</span> hides one letter. No typing needed.</p>
+      <details class="fw-help">
+        <summary>How to play FourWard</summary>
+        <ul>
+          <li>Find <strong>four groups of four</strong> words.</li>
+          <li>Pick a linker (a clue). Four of the eight are decoys.</li>
+          <li>Four tiles hide one letter each. <strong>B_T</strong> could be BAT, BET or BIT.</li>
+          <li>The missing letters can differ. All four blanks could even be in one group.</li>
+          <li>Select four matching tiles and tap <strong>Lock It In</strong>.</li>
+          <li>Correct guesses reveal the group’s missing letters.</li>
+          <li>You have <strong>three lives</strong>. Each new wrong guess costs one.</li>
+        </ul>
+      </details>
+      <div id="fwUnavailable" class="hidden">
+        <p id="fwLoadError" role="alert"></p>
+        <button type="button" class="secondary" onclick="initFourward()">Try again</button>
+      </div>
       <div id="fwGame" class="hidden">
         <div class="room-box"><div><div class="hint" style="margin:0">Lives</div><div id="fwLives" class="fw-lives"></div></div><div id="fwDate" class="badge-chip"></div></div>
         <div id="fwJourney" class="fw-journey" aria-label="Journey to the finish"><svg class="fw-route" viewBox="0 0 100 88" preserveAspectRatio="none" aria-hidden="true"><path d="M4 58 C13 58 16 18 27 18 S40 62 51 62 S64 18 75 18 S88 58 96 58"/><path id="fwRouteFill" class="progress" pathLength="1" d="M4 58 C13 58 16 18 27 18 S40 62 51 62 S64 18 75 18 S88 58 96 58"/></svg><span id="fwCar" class="fw-car">🏎️</span><div class="fw-stops"><span class="fw-stop">1</span><span class="fw-stop">2</span><span class="fw-stop">3</span><span class="fw-stop">4</span><span class="fw-stop finish">🏁</span></div></div>
@@ -257,7 +278,7 @@
       <input id="nameInput" placeholder="Your name..." maxlength="18" />
 
       <section class="fourward-feature">
-        <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Choose a linker, gather its four words, and make it to the finish with three lives.</p></div>
+        <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Four groups. Four missing letters. Three lives. Find the clues that connect the words.</p></div>
         <button type="button" onclick="window.location.href='/?game=fourward'">Play FourWard</button>
       </section>
 
@@ -670,60 +691,165 @@
     }
 
     let fw = null, fwWordOrder = [], fwLinkerOrder = [], fwSelectedWords = [], fwSelectedLinker = '', fwSolved = [], fwGuesses = new Set(), fwLives = 3, fwFinished = false;
-    function fwSaveDaily() { if (!fw) return; localStorage.setItem(`fourward_${fw.date}`, JSON.stringify({ lives:fwLives, solved:fwSolved, guesses:[...fwGuesses], finished:fwFinished, solvedMap:fw.solvedMap||{} })); }
-    function fwRestoreDaily() { try { const x=JSON.parse(localStorage.getItem(`fourward_${fw.date}`)||'null'); if(!x)return; fwLives=Math.max(0,Math.min(3,Number(x.lives)||0)); fwSolved=Array.isArray(x.solved)?x.solved:[]; fwGuesses=new Set(Array.isArray(x.guesses)?x.guesses:[]); fwFinished=!!x.finished; fw.solvedMap=x.solvedMap||{}; if(fwSolved.length>=20)fwFinished=true; } catch {} }
+    let fwChecking = false;
+    function fwSaveDaily() {
+      if (!fw) return;
+      try {
+        localStorage.setItem('fourward_' + fw.date, JSON.stringify({
+          lives: fwLives, groups: fwSolved, guesses: [...fwGuesses]
+        }));
+      } catch { /* Storage is optional. */ }
+    }
+    function fwRestoreDaily() {
+      // Old saves used the complete words as tile IDs.
+      const toTile = word => fw.words.find(tile => tile.length === word.length &&
+        [...tile].every((c,i) => c === '_' || c === word[i]));
+      try {
+        const saved = JSON.parse(localStorage.getItem('fourward_' + fw.date));
+        if (!saved) return;
+        const groups = saved.groups || Object.entries(saved.solvedMap || {}).map(([linker, words]) =>
+          ({ linker, words, tiles: words.map(toTile) }));
+        if (groups.length > 4 || groups.some(g => !fw.linkers.includes(g.linker) ||
+            g.tiles.length !== 4 || g.words.length !== 4 ||
+            g.tiles.some((tile,i) => !fw.words.includes(tile) || !/^[A-Z-]+$/.test(g.words[i]) || tile !== toTile(g.words[i])))) return;
+        const guesses = saved.guesses.map(key => {
+          const [linker, ...words] = JSON.parse(key);
+          return JSON.stringify([linker, ...words.map(toTile).sort()]);
+        });
+        fwGuesses = new Set(guesses);
+        fwLives = Math.max(0, Math.min(3, Number(saved.lives) || 0));
+        fwSolved = groups;
+        fwFinished = fwLives === 0 || fwSolved.length === 4;
+      } catch { /* Ignore incomplete saved data. */ }
+    }
     function fwEscape(value) { const el=document.createElement('span'); el.textContent=value; return el.innerHTML; }
     async function initFourward() {
       if (new URLSearchParams(location.search).get('game') !== 'fourward') return;
       document.getElementById('joinScreen').classList.add('hidden');
       document.getElementById('fourwardScreen').classList.remove('hidden');
+      document.getElementById('fwUnavailable').classList.add('hidden');
       try {
-        const response=await fetch('/api/fourward/today');
-        if (!response.ok) throw new Error('Today’s FourWard puzzle is unavailable.');
-        fw=await response.json(); fwWordOrder=fw.words.slice(); fwShuffleWords(true); fwLinkerOrder=fwShuffleList(fw.linkers); fwSelectedWords=[]; fwSelectedLinker=''; fwSolved=[]; fwGuesses=new Set(); fwLives=3; fwFinished=false; fwRestoreDaily();
+        const response = await fetch('/api/fourward/today', { cache: 'no-store' });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !Array.isArray(data?.words) || !Array.isArray(data?.linkers)) {
+          throw new Error(data?.error || `Could not load FourWard (HTTP ${response.status}). Check that the game server is running and up to date.`);
+        }
+        fw=data; fwWordOrder=fw.words.slice(); fwLinkerOrder=fw.linkers.slice(); fwSelectedWords=[]; fwSelectedLinker=''; fwSolved=[]; fwGuesses=new Set(); fwLives=3; fwFinished=false; fwRestoreDaily();
         document.getElementById('fwGame').classList.remove('hidden'); document.getElementById('fwUnavailable').classList.add('hidden');
         document.getElementById('fwDate').textContent=fw.date; fwRender(); if(fwFinished&&fwLives===0) await fwRevealAnswers();
-      } catch (e) { document.getElementById('fwUnavailable').textContent=e.message; document.getElementById('fwUnavailable').classList.remove('hidden'); }
+      } catch (e) { document.getElementById('fwLoadError').textContent=e.message; document.getElementById('fwUnavailable').classList.remove('hidden'); }
     }
     function fwRender() {
       document.getElementById('fwLives').textContent='❤️'.repeat(fwLives)+'🖤'.repeat(3-fwLives);
       fwSaveDaily();
-      const solvedLinks=fwSolved.filter(x=>x.startsWith('link:')).map(x=>x.slice(5));
+      const solvedLinks = fwSolved.map(group => group.linker);
       const progress=fwFinished&&fwLives===0?0:solvedLinks.length;
       document.querySelectorAll('.fw-stop:not(.finish)').forEach((stop,i)=>stop.classList.toggle('built',i<progress));
       document.getElementById('fwRouteFill').style.strokeDashoffset=1-progress/4;
       const carPoints=[[4,58],[27,18],[51,62],[75,18],[96,58]], car=carPoints[progress];
       document.getElementById('fwCar').style.left=`${car[0]}%`; document.getElementById('fwCar').style.top=`${car[1]}px`;
       document.getElementById('fwJourney').classList.toggle('complete',progress===4);
-      document.getElementById('fwSolvedGroups').innerHTML=fw.revealedSolutions
-        ? fw.revealedSolutions.map(s=>`<div class="fw-solved-group failed"><strong>${fwEscape(s.linker)}</strong>${s.words.map(fwEscape).join(' · ')}</div>`).join('')
-        : solvedLinks.map(link=>`<div class="fw-solved-group"><strong>${fwEscape(link)}</strong>${fwSolved.filter(x=>!x.startsWith('link:')&&fw.words.includes(x)&&fw.solvedMap?.[link]?.includes(x)).map(fwEscape).join(' · ')}</div>`).join('');
-      document.getElementById('fwWords').innerHTML=fwWordOrder.map((word,i)=>`<button class="fw-word ${fwSolved.includes(word)?'solved':''} ${fwSelectedWords.includes(word)?'selected':''}" ${fwSolved.includes(word)||fwFinished?'disabled':''} onclick="fwToggleWord(${i})">${fwEscape(word)}</button>`).join('');
-      document.getElementById('fwLinkers').innerHTML=fwLinkerOrder.map((linker,i)=>`<button class="fw-linker ${fwSolved.includes('link:'+linker)?'solved':''} ${fwSelectedLinker===linker?'selected':''}" ${fwSolved.includes('link:'+linker)||fwFinished?'disabled':''} onclick="fwChooseLinker(${i})">${fwEscape(linker)}</button>`).join('');
+      const groups = fw.revealedSolutions || fwSolved;
+      const completed = new Map();
+      document.getElementById('fwSolvedGroups').innerHTML = groups.map(group => {
+        const words = group.words.map((word, i) => {
+          const tile = group.tiles[i];
+          completed.set(tile, word);
+          return [...word].map((c, j) => tile[j] === '_'
+            ? `<span class="fw-letter">${fwEscape(c)}</span>` : fwEscape(c)).join('');
+        });
+        const failed = !solvedLinks.includes(group.linker);
+        return `<div class="fw-solved-group ${failed ? 'failed' : ''}"><strong>${fwEscape(group.linker)}</strong>${words.join(' · ')}</div>`;
+      }).join('');
+      document.getElementById('fwWords').innerHTML = fwWordOrder.map((tile, i) => {
+        const solved = completed.has(tile);
+        const word = completed.get(tile) || tile;
+        const label = word.includes('_') ? [...word].map(c => c === '_' ? 'blank' : c).join(' ') : word;
+        const face = fwEscape(word).replace('_', '<span class="fw-blank">_</span>');
+        return `<button class="fw-word ${solved ? 'solved' : ''} ${fwSelectedWords.includes(tile) ? 'selected' : ''}"
+          aria-label="${label}" aria-pressed="${fwSelectedWords.includes(tile)}"
+          ${solved || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwToggleWord(${i})">${face}</button>`;
+      }).join('');
+      document.getElementById('fwLinkers').innerHTML = fwLinkerOrder.map((linker,i) =>
+        `<button class="fw-linker ${solvedLinks.includes(linker) ? 'solved' : ''} ${fwSelectedLinker === linker ? 'selected' : ''}"
+          ${solvedLinks.includes(linker) || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwChooseLinker(${i})">${fwEscape(linker)}</button>`).join('');
+      if (fwSolved.length === 4) {
+        const box = document.getElementById('fwEnd');
+        box.innerHTML = '<h2>FourWard complete.</h2><p>You reached the finish!</p>';
+        box.classList.remove('hidden');
+      }
       document.getElementById('fwSelection').textContent=`${fwSelectedWords.length}/4 words selected`;
-      document.getElementById('fwSubmit').disabled=fwFinished||fwSelectedWords.length!==4||!fwSelectedLinker;
+      document.getElementById('fwSubmit').disabled=fwChecking||fwFinished||fwSelectedWords.length!==4||!fwSelectedLinker;
     }
     function fwShuffleList(items) { const result=items.slice(); for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];} return result; }
-    function fwShuffleWords(initial=false) { if(!fw)return; const old=fwWordOrder.slice(); for(let i=old.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[old[i],old[j]]=[old[j],old[i]];} if(old.every((w,i)=>w===fwWordOrder[i])) old.reverse(); fwWordOrder=old; if(!initial) fwRender(); }
-    function fwToggleWord(i) { const w=fwWordOrder[i]; if(fwSolved.includes(w)||fwFinished)return; fwSelectedWords=fwSelectedWords.includes(w)?fwSelectedWords.filter(x=>x!==w):fwSelectedWords.length<4?[...fwSelectedWords,w]:fwSelectedWords; fwRender(); }
-    function fwChooseLinker(i) { const l=fwLinkerOrder[i]; if(fwSolved.includes('link:'+l)||fwFinished)return; fwSelectedLinker=l; fwRender(); }
+    function fwShuffleWords() { if(!fw || fwChecking || fwFinished)return; const old=fwShuffleList(fwWordOrder);  if(old.every((w,i)=>w===fwWordOrder[i])) old.reverse(); fwWordOrder=old; fwRender(); }
+    function fwToggleWord(i) { const w=fwWordOrder[i]; if(fwSolved.some(g => g.tiles.includes(w))||fwChecking||fwFinished)return; fwSelectedWords=fwSelectedWords.includes(w)?fwSelectedWords.filter(x=>x!==w):fwSelectedWords.length<4?[...fwSelectedWords,w]:fwSelectedWords; fwRender(); }
+    function fwChooseLinker(i) { const l=fwLinkerOrder[i]; if(fwSolved.some(g => g.linker === l)||fwChecking||fwFinished)return; fwSelectedLinker=l; fwRender(); }
     async function fwSubmit() {
-      const button=document.getElementById('fwSubmit'); button.disabled=true;
-      const guessKey=JSON.stringify([fwSelectedLinker,...fwSelectedWords.slice().sort()]);
-      if(fwGuesses.has(guessKey)){const msg=document.getElementById('fwMessage');msg.style.color='var(--gold)';msg.textContent='You already tried that exact guess. Choose a different combination.';button.disabled=false;return;}
+      if (fwFinished || fwChecking || !fwSelectedLinker || fwSelectedWords.length !== 4) return;
+      const msg = document.getElementById('fwMessage');
+      const guessKey = JSON.stringify([fwSelectedLinker, ...fwSelectedWords.slice().sort()]);
+      if (fwGuesses.has(guessKey)) {
+        msg.style.color = 'var(--gold)';
+        msg.textContent = 'You already tried that exact guess. Choose a different combination.';
+        return;
+      }
+      fwChecking = true;
+      fwRender();
+      let result;
+      try {
+        const response = await fetch('/api/fourward/check', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({date:fw.date, linker:fwSelectedLinker, words:fwSelectedWords})
+        });
+        if (!response.ok) throw new Error();
+        result = await response.json();
+        if (typeof result.correct !== 'boolean' || (result.correct && !result.solution)) throw new Error();
+      } catch {
+        msg.style.color = 'var(--gold)';
+        msg.textContent = 'Could not check this guess. Try again or refresh the puzzle. No life lost.';
+        fwChecking = false;
+        fwRender();
+        return;
+      }
+      fwChecking = false;
       fwGuesses.add(guessKey);
-      const result=await fetch('/api/fourward/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date,linker:fwSelectedLinker,words:fwSelectedWords})}).then(r=>r.json()).catch(()=>({correct:false}));
-      const msg=document.getElementById('fwMessage');
-      if(result.correct){ fw.solvedMap=fw.solvedMap||{}; fw.solvedMap[fwSelectedLinker]=fwSelectedWords.slice(); fwSolved.push('link:'+fwSelectedLinker,...fwSelectedWords); msg.style.color='var(--accent)'; msg.textContent='Group found.'; if(fwSolved.filter(x=>x.startsWith('link:')).length===4){fwFinished=true;document.getElementById('fwEnd').innerHTML='<h2>FourWard complete.</h2><p>You reached the finish!</p>';document.getElementById('fwEnd').classList.remove('hidden');} }
-      else { const board=document.getElementById('fwWords'); board.classList.add('wrong-animate'); setTimeout(()=>board.classList.remove('wrong-animate'),400); fwLives--; msg.style.color='var(--danger)'; msg.textContent=fwLives?'Not quite. One life lost.':'Game over — here are the answers.'; if(!fwLives){fwFinished=true;await fwRevealAnswers();} }
-      fwSelectedWords=[];fwSelectedLinker='';fwRender();if(result.correct){const rows=document.querySelectorAll('.fw-solved-group');const row=rows[rows.length-1];if(row){row.classList.add('just-solved');setTimeout(()=>row.classList.remove('just-solved'),700);}if(fwSolved.filter(x=>x.startsWith('link:')).length===4){const journey=document.getElementById('fwJourney');journey.classList.add('celebrate');setTimeout(()=>journey.classList.remove('celebrate'),900);}}fwSaveDaily();
+      fwSelectedWords = [];
+      fwSelectedLinker = '';
+      if (result.correct) {
+        fwSolved.push(result.solution);
+        fwFinished = fwSolved.length === 4;
+        msg.style.color = 'var(--accent)';
+        const {tiles, words} = result.solution;
+        const reveals = tiles.flatMap((tile,i) => tile.includes('_') ? [tile + ' → ' + words[i]] : []);
+        msg.textContent = 'Group found. ' + reveals.join(' · ');
+      } else {
+        const board = document.getElementById('fwWords');
+        board.classList.add('wrong-animate');
+        setTimeout(() => board.classList.remove('wrong-animate'), 400);
+        fwFinished = --fwLives === 0;
+        msg.style.color = 'var(--danger)';
+        msg.textContent = fwLives ? 'Not quite. One life lost.' : 'Game over.';
+      }
+      fwRender();
+      if (!fwLives) await fwRevealAnswers();
+      if (result.correct) {
+        const row = document.getElementById('fwSolvedGroups').lastElementChild;
+        row.classList.add('just-solved');
+        setTimeout(() => row.classList.remove('just-solved'), 700);
+        if (fwFinished) {
+          const journey = document.getElementById('fwJourney');
+          journey.classList.add('celebrate');
+          setTimeout(() => journey.classList.remove('celebrate'), 900);
+        }
+      }
     }
     async function fwRevealAnswers() {
       const box=document.getElementById('fwEnd'); box.innerHTML='<h2>Game over</h2><p>Here are the four groups:</p>'; box.classList.remove('hidden');
-      try { const data=await fetch('/api/fourward/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date})}).then(r=>r.json()); fw.revealedSolutions=data.solutions; box.innerHTML='<h2>Game over</h2><p>The correct groups are shown in red.</p>'; fwRender(); } catch { box.innerHTML+='<p>Could not load the answer key.</p>'; }
+      try { const data=await fetch('/api/fourward/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date})}).then(r=>r.json()); if (!data.solutions) throw new Error(); fw.revealedSolutions=data.solutions; box.innerHTML='<h2>Game over</h2><p>Groups you missed are shown in red.</p>'; fwRender(); } catch { box.innerHTML+='<p>Could not load the answer key.</p>'; }
       fwSaveDaily();
     }
-    async function fwShare(){const n=fwSolved.filter(x=>x.startsWith('link:')).length;const text=`FourWard ${fw.date}
+    async function fwShare(){const n=fwSolved.length;const text=`FourWard ${fw.date}
 ${fwFinished&&n===4?'Solved':'Groups'}: ${n}/4 · ${'❤️'.repeat(fwLives)}${'🖤'.repeat(3-fwLives)}
 ${location.origin}/?game=fourward`;try{await navigator.clipboard.writeText(text);alert('Spoiler-free result copied!');}catch{prompt('Copy your result:',text);}}
     initFourward();

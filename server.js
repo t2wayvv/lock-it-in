@@ -2,7 +2,8 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
-const fourwardPuzzles = require('./fourward-puzzles');
+const maskPuzzle = require('./fourward-masks');
+const fourwardPuzzles = require('./fourward-puzzles').map(maskPuzzle);
 
 const app = express();
 const server = http.createServer(app);
@@ -10,32 +11,40 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-const FOURWARD_LAUNCH = '2026-12-22';
+const fourwardByDate = new Map(fourwardPuzzles.map(puzzle => [puzzle.date, puzzle]));
+const dublinCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Dublin', year: 'numeric', month: '2-digit', day: '2-digit'
+});
 function dublinDate() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
-function fourwardPuzzleFor(date) {
-  if (date < FOURWARD_LAUNCH) return null;
-  const index = Math.floor((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${FOURWARD_LAUNCH}T00:00:00Z`)) / 86400000);
-  return fourwardPuzzles[index] || null;
+  // Locale punctuation and field order can vary between Node/ICU versions.
+  const parts = Object.fromEntries(dublinCalendar.formatToParts(new Date()).map(p => [p.type, p.value]));
+  return [parts.year, parts.month, parts.day].join('-');
 }
 app.post('/api/fourward/reveal', express.json(), (req, res) => {
   const { date } = req.body || {};
-  const puzzle = fourwardPuzzleFor(dublinDate());
+  const puzzle = fourwardByDate.get(dublinDate());
   if (!puzzle || date !== puzzle.date) return res.status(400).json({ error: 'Puzzle unavailable.' });
   res.json({ solutions: puzzle.solutions });
 });
 app.get('/api/fourward/today', (req, res) => {
-  const puzzle = fourwardPuzzleFor(dublinDate());
-  if (!puzzle) return res.status(404).json({ unavailable: true, launchDate: FOURWARD_LAUNCH });
-  res.json({ id: puzzle.id, date: puzzle.date, words: puzzle.words, linkers: puzzle.linkers });
+  res.set('Cache-Control', 'no-store');
+  const date = dublinDate();
+  const puzzle = fourwardByDate.get(date);
+  if (!puzzle) return res.status(404).json({
+    unavailable: true, date, launchDate: fourwardPuzzles[0].date,
+    error: `No FourWard puzzle is scheduled for ${date} (Dublin time).`
+  });
+  res.json({ id: puzzle.id, date: puzzle.date, words: shuffleArray(puzzle.words), linkers: shuffleArray(puzzle.linkers) });
 });
 app.post('/api/fourward/check', express.json(), (req, res) => {
   const { date, linker, words } = req.body || {};
-  const puzzle = fourwardPuzzleFor(dublinDate());
+  const puzzle = fourwardByDate.get(dublinDate());
   if (!puzzle || date !== puzzle.date || !Array.isArray(words) || words.length !== 4) return res.status(400).json({ error: 'Invalid daily selection.' });
-  const valid = puzzle.solutions.some(s => s.linker === linker && s.words.length === 4 && s.words.every(w => words.includes(w)) && words.every(w => s.words.includes(w)));
-  res.json({ correct: valid });
+  if (new Set(words).size !== 4 || !words.every(w => puzzle.words.includes(w)) || !puzzle.linkers.includes(linker)) {
+    return res.status(400).json({ error: 'Refresh to load the current board.' });
+  }
+  const solution = puzzle.solutions.find(s => s.linker === linker && s.tiles.every(t => words.includes(t)));
+  res.json(solution ? { correct: true, solution } : { correct: false });
 });
 
 const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -133,18 +142,22 @@ function generateRoomCode(length = 4) {
   return `${code}${Math.floor(Math.random() * 9)}`;
 }
 
+function shuffleArray(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 function drawPromptHand(room, count = 6) {
   let available = LONE_WOLF_PROMPTS.filter(p => !room.lwUsedPrompts.includes(p.text));
   if (available.length < count) {
     room.lwUsedPrompts = [];
     available = [...LONE_WOLF_PROMPTS];
   }
-  const copy = [...available];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, count);
+  return shuffleArray(available).slice(0, count);
 }
 
 function createRoom(code, gameType = 'lock-it-in') {

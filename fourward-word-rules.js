@@ -76,7 +76,10 @@ rules.set('Reverse to make a word starting with P', w => reversed(w).startsWith(
 rules.set('Drop the first letter to leave a four-letter word',
   w => w.slice(1).length === 4);
 
-function checkWordplay(puzzle, errors) {
+function checkWordplay(puzzle, errors, readings = new Map()) {
+  // Count tiles, not spellings. Independent blanks allow all these
+  // interpretations to be chosen simultaneously.
+  const options = word => readings.get(word) || [word];
   const signature = w => [...w].sort().join('');
   const anagrams = new Map([
     ['Words made from the same four letters', 4],
@@ -87,8 +90,9 @@ function checkWordplay(puzzle, errors) {
     if (!puzzle.linkers.includes(linker)) continue;
     const groups = new Map();
     for (const word of puzzle.words.filter(w => w.length === length)) {
-      const key = signature(word);
-      groups.set(key, (groups.get(key) || 0) + 1);
+      for (const key of new Set(options(word).map(signature))) {
+        groups.set(key, (groups.get(key) || 0) + 1);
+      }
     }
     const answer = puzzle.solutions.find(s => s.linker === linker);
     const full = [...groups].filter(([, count]) => count >= 4);
@@ -101,13 +105,14 @@ function checkWordplay(puzzle, errors) {
     const matches = rules.get(linker);
     if (!matches) continue;
     const hits = puzzle.words.filter(matches);
+    const possible = puzzle.words.filter(w => options(w).some(matches));
     const answer = puzzle.solutions.find(s => s.linker === linker);
     if (answer) {
-      if (hits.length !== 4 || hits.some(w => !answer.words.includes(w))) {
-        errors.push(puzzle.id + ' ' + linker + ' matches ' + hits.join(', '));
+      if (hits.length !== 4 || possible.length !== 4 || hits.some(w => !answer.words.includes(w))) {
+        errors.push(puzzle.id + ' ' + linker + ' could match ' + possible.join(', '));
       }
     } else {
-      if (hits.length >= 4) errors.push(puzzle.id + ' valid decoy: ' + linker + ' / ' + hits.join(', '));
+      if (possible.length >= 4) errors.push(puzzle.id + ' possible valid decoy: ' + linker + ' / ' + possible.join(', '));
       if (hits.length === 3) nearMiss = true;
     }
   }

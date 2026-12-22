@@ -432,7 +432,7 @@ const newSets = [
       ['Contain a doubled vowel other than OO', ['AARDVARK', 'VACUUM', 'EERIE', 'SKIING']]
     ],
     decoys: [
-      'Start and end with the same letter',
+      'Use one vowel twice and no others (AEIOU)',
       'Contain two different vowels side by side',
       'Words after “black”',
       'Animals'
