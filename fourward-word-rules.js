@@ -8,6 +8,37 @@ const letters = word => word.replace(/[^A-Z]/g, '');
 const vowels = word => letters(word).replace(/[^AEIOU]/g, '');
 const reversed = word => [...word].reverse().join('');
 const rules = new Map([
+  ['Use only the top row of a QWERTY keyboard', w => /^[QWERTYUIOP]+$/.test(w)],
+  // Common silent-letter patterns for these boards. Pronunciation and
+  // whether the remaining letters make a word still need editorial review.
+  ['Words with a silent B', w => /MB$|BT/.test(w)],
+  ['Words with a silent W', w => /^WR|SWOR|NSWER/.test(w)],
+  ['Lose a silent K to make another word', w => /^KN/.test(w)],
+  ['Words with a silent initial letter', w => /^(KN|WR|GN|PS)/.test(w)],
+  ['Hide a three-letter weekday abbreviation', contains('MON TUE WED THU FRI SAT SUN')],
+  ['Hide a three-letter month abbreviation', contains('JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC')],
+  ['Hide a number from one to ten', contains('ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN')],
+  ['Hide a three-letter drink', contains('TEA GIN RUM ALE POP RYE IPA')],
+  ['One letter followed by ART', w => /^.ART$/.test(w)],
+  ['Two identical halves', w => /^(.+)\1$/.test(w)],
+  ['Contain three consecutive consonants (Y counts)', w => /[B-DF-HJ-NP-TV-Z]{3}/.test(w)],
+  ['Have a double letter at the end', w => /(.)\1$/.test(w)],
+  ['Contain a pair like BA or DC in reverse A–Z order', w => [...w].some((c,i) => c.charCodeAt(0) === w.charCodeAt(i+1)+1)],
+  ['Four-letter words', w => w.length === 4],
+  ['Six-letter words', w => w.length === 6],
+  ['Seven-letter words', w => w.length === 7],
+  ['End in two consonants (Y counts)', w => /[B-DF-HJ-NP-TV-Z]{2}$/.test(w)],
+  ['Use one vowel twice and no others (AEIOU)', w => /^([AEIOU])\1$/.test(vowels(w))],
+  ['Contain only one kind of vowel, repeated (AEIOU)', w => /^([AEIOU])\1+$/.test(vowels(w))],
+  ['Start with a silent letter in KN, WR or GN', w => /^(KN|WR|GN)/.test(w)],
+  ['Contain a letter twice with one in between', w => /(.).\1/.test(w)],
+  ['Have exactly two different letters repeated', w => [...new Set(w)].filter(c => w.split(c).length > 2).length === 2],
+  ['End in a single vowel after two consonants', w => /[B-DF-HJ-NP-TV-Z]{2}[AEIOU]$/.test(w)],
+  ['Contain two distinct vowels, each once (AEIOU)', w => vowels(w).length === 2 && vowels(w)[0] !== vowels(w)[1]],
+  ['Have a vowel exactly in the middle (AEIOU)', w => w.length % 2 === 1 && /[AEIOU]/.test(w[(w.length-1)/2])],
+  ['Begin and end with the same consonant', w => /^[^AEIOU]/.test(w) && w.at(-1) === w[0]],
+  ['Have three vowel letters in total (AEIOU)', w => vowels(w).length === 3],
+  ['Two letters in a row from ASDFGHJKL', w => /[ASDFGHJKL]{2}/.test(w)],
   ['Hide a three-letter animal', contains('ANT APE ASP BAT BEE BOA BUG CAT COD COW DOG DOE EEL ELK EMU EWE FLY FOX GNU HEN HOG JAY KOI OWL PIG PUG RAM RAT RAY ROE YAK')],
   ['Hide a number from one to nine', contains('ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE')],
   ['Hide a colour of at least three letters', contains('RED TAN BLUE GREEN GREY GRAY PINK BROWN BLACK WHITE YELLOW PURPLE ORANGE TEAL CYAN LIME GOLD ROSE RUST NAVY VIOLET INDIGO BEIGE SILVER MAROON OLIVE')],
@@ -47,14 +78,19 @@ rules.set('Drop the first letter to leave a four-letter word',
 
 function checkWordplay(puzzle, errors) {
   const signature = w => [...w].sort().join('');
-  const anagram = 'Words made from the same four letters';
-  if (puzzle.linkers.includes(anagram)) {
+  const anagrams = new Map([
+    ['Words made from the same four letters', 4],
+    ['Made from the same four letters', 4],
+    ['Made from the same six letters', 6],
+  ]);
+  for (const [linker, length] of anagrams) {
+    if (!puzzle.linkers.includes(linker)) continue;
     const groups = new Map();
-    for (const word of puzzle.words.filter(w => w.length === 4)) {
+    for (const word of puzzle.words.filter(w => w.length === length)) {
       const key = signature(word);
       groups.set(key, (groups.get(key) || 0) + 1);
     }
-    const answer = puzzle.solutions.find(s => s.linker === anagram);
+    const answer = puzzle.solutions.find(s => s.linker === linker);
     const full = [...groups].filter(([, count]) => count >= 4);
     if (full.length !== 1 || full[0][1] !== 4 || !answer?.words.every(w => signature(w) === full[0][0])) {
       errors.push(puzzle.id + ' ambiguous or missing anagram group');
