@@ -10,7 +10,7 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-const FOURWARD_LAUNCH = '2027-01-01';
+const FOURWARD_LAUNCH = '2026-12-22';
 function dublinDate() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
@@ -19,14 +19,9 @@ function fourwardPuzzleFor(date) {
   const index = Math.floor((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${FOURWARD_LAUNCH}T00:00:00Z`)) / 86400000);
   return fourwardPuzzles[index] || null;
 }
-function fourwardPuzzleById(id) { return fourwardPuzzles.find(p => p.id === id) || null; }
-app.get('/api/fourward/review', (req, res) => {
-  const puzzles = fourwardPuzzles.slice(0, 15).map(p => ({ id: p.id, date: p.date, words: p.words, linkers: p.linkers }));
-  res.json({ puzzles });
-});
 app.post('/api/fourward/reveal', express.json(), (req, res) => {
-  const { date, reviewId } = req.body || {};
-  const puzzle = reviewId ? fourwardPuzzleById(reviewId) : fourwardPuzzleFor(dublinDate());
+  const { date } = req.body || {};
+  const puzzle = fourwardPuzzleFor(dublinDate());
   if (!puzzle || date !== puzzle.date) return res.status(400).json({ error: 'Puzzle unavailable.' });
   res.json({ solutions: puzzle.solutions });
 });
@@ -36,8 +31,8 @@ app.get('/api/fourward/today', (req, res) => {
   res.json({ id: puzzle.id, date: puzzle.date, words: puzzle.words, linkers: puzzle.linkers });
 });
 app.post('/api/fourward/check', express.json(), (req, res) => {
-  const { date, linker, words, reviewId } = req.body || {};
-  const puzzle = reviewId ? fourwardPuzzleById(reviewId) : fourwardPuzzleFor(dublinDate());
+  const { date, linker, words } = req.body || {};
+  const puzzle = fourwardPuzzleFor(dublinDate());
   if (!puzzle || date !== puzzle.date || !Array.isArray(words) || words.length !== 4) return res.status(400).json({ error: 'Invalid daily selection.' });
   const valid = puzzle.solutions.some(s => s.linker === linker && s.words.length === 4 && s.words.every(w => words.includes(w)) && words.every(w => s.words.includes(w)));
   res.json({ correct: valid });

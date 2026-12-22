@@ -232,7 +232,6 @@
     <div id="fourwardScreen" class="card hidden">
       <div class="top-bar"><h1 style="margin:0">FourWard</h1><span class="badge-chip">Daily Puzzle</span></div>
       <p class="hint">Choose a possible linker, then gather the four words that belong with it. Build four groups from the word cards.</p>
-      <div id="fwReviewWrap" class="hidden"><label for="fwReviewSelect">Review puzzle</label><select id="fwReviewSelect" onchange="fwLoadReview(this.value)"></select></div>
       <div id="fwUnavailable" class="hidden"></div>
       <div id="fwGame" class="hidden">
         <div class="room-box"><div><div class="hint" style="margin:0">Lives</div><div id="fwLives" class="fw-lives"></div></div><div id="fwDate" class="badge-chip"></div></div>
@@ -284,7 +283,6 @@
         </div>
       </div>
       <button class="secondary" onclick="createNewRoom()" style="margin-top:12px;">Create New Room & Invite Link</button>
-      <button class="secondary" onclick="window.location.href='/?game=fourward&review=1'">Review FourWard Puzzles</button>
       <div id="roomErrorMsg" class="error-text hidden"></div>
       <hr />
       <div class="rules-grid">
@@ -671,8 +669,8 @@
       badge.style.color = isWarn ? 'var(--danger)' : 'var(--accent)';
     }
 
-    let fw = null, fwReviewId = '', fwWordOrder = [], fwLinkerOrder = [], fwSelectedWords = [], fwSelectedLinker = '', fwSolved = [], fwGuesses = new Set(), fwLives = 3, fwFinished = false;
-    function fwSaveDaily() { if (!fw || fwReviewId) return; localStorage.setItem(`fourward_${fw.date}`, JSON.stringify({ lives:fwLives, solved:fwSolved, guesses:[...fwGuesses], finished:fwFinished, solvedMap:fw.solvedMap||{} })); }
+    let fw = null, fwWordOrder = [], fwLinkerOrder = [], fwSelectedWords = [], fwSelectedLinker = '', fwSolved = [], fwGuesses = new Set(), fwLives = 3, fwFinished = false;
+    function fwSaveDaily() { if (!fw) return; localStorage.setItem(`fourward_${fw.date}`, JSON.stringify({ lives:fwLives, solved:fwSolved, guesses:[...fwGuesses], finished:fwFinished, solvedMap:fw.solvedMap||{} })); }
     function fwRestoreDaily() { try { const x=JSON.parse(localStorage.getItem(`fourward_${fw.date}`)||'null'); if(!x)return; fwLives=Math.max(0,Math.min(3,Number(x.lives)||0)); fwSolved=Array.isArray(x.solved)?x.solved:[]; fwGuesses=new Set(Array.isArray(x.guesses)?x.guesses:[]); fwFinished=!!x.finished; fw.solvedMap=x.solvedMap||{}; if(fwSolved.length>=20)fwFinished=true; } catch {} }
     function fwEscape(value) { const el=document.createElement('span'); el.textContent=value; return el.innerHTML; }
     async function initFourward() {
@@ -680,22 +678,12 @@
       document.getElementById('joinScreen').classList.add('hidden');
       document.getElementById('fourwardScreen').classList.remove('hidden');
       try {
-        const review = new URLSearchParams(location.search).get('review') === '1';
-        if (review) {
-          document.getElementById('fwReviewWrap').classList.remove('hidden');
-          const data=await fetch('/api/fourward/review').then(r=>r.json());
-          document.getElementById('fwReviewSelect').innerHTML=data.puzzles.map((p,i)=>`<option value="${p.id}">Puzzle ${i+1}</option>`).join('');
-          await fwLoadReview(data.puzzles[0].id); return;
-        }
         const response=await fetch('/api/fourward/today');
-        if (!response.ok) throw new Error('FourWard launches on 1 January 2027. Open review mode with ?game=fourward&review=1 to test the starter puzzles.');
-        fw=await response.json(); fwReviewId=''; fwWordOrder=fw.words.slice(); fwShuffleWords(true); fwLinkerOrder=fwShuffleList(fw.linkers); fwSelectedWords=[]; fwSelectedLinker=''; fwSolved=[]; fwGuesses=new Set(); fwLives=3; fwFinished=false; fwRestoreDaily();
+        if (!response.ok) throw new Error('Today’s FourWard puzzle is unavailable.');
+        fw=await response.json(); fwWordOrder=fw.words.slice(); fwShuffleWords(true); fwLinkerOrder=fwShuffleList(fw.linkers); fwSelectedWords=[]; fwSelectedLinker=''; fwSolved=[]; fwGuesses=new Set(); fwLives=3; fwFinished=false; fwRestoreDaily();
         document.getElementById('fwGame').classList.remove('hidden'); document.getElementById('fwUnavailable').classList.add('hidden');
         document.getElementById('fwDate').textContent=fw.date; fwRender(); if(fwFinished&&fwLives===0) await fwRevealAnswers();
       } catch (e) { document.getElementById('fwUnavailable').textContent=e.message; document.getElementById('fwUnavailable').classList.remove('hidden'); }
-    }
-    async function fwLoadReview(id) {
-      const data=await fetch('/api/fourward/review').then(r=>r.json()); fw=data.puzzles.find(p=>p.id===id); fwReviewId=id; fwWordOrder=fw.words.slice(); fwShuffleWords(true); fwLinkerOrder=fwShuffleList(fw.linkers); fwSelectedWords=[];fwSelectedLinker='';fwSolved=[];fwGuesses=new Set();fwLives=3;fwFinished=false;document.getElementById('fwMessage').textContent='';document.getElementById('fwEnd').classList.add('hidden');document.getElementById('fwGame').classList.remove('hidden');document.getElementById('fwUnavailable').classList.add('hidden');document.getElementById('fwDate').textContent=`Review · ${fw.date}`;fwRender();
     }
     function fwRender() {
       document.getElementById('fwLives').textContent='❤️'.repeat(fwLives)+'🖤'.repeat(3-fwLives);
@@ -724,7 +712,7 @@
       const guessKey=JSON.stringify([fwSelectedLinker,...fwSelectedWords.slice().sort()]);
       if(fwGuesses.has(guessKey)){const msg=document.getElementById('fwMessage');msg.style.color='var(--gold)';msg.textContent='You already tried that exact guess. Choose a different combination.';button.disabled=false;return;}
       fwGuesses.add(guessKey);
-      const result=await fetch('/api/fourward/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date,linker:fwSelectedLinker,words:fwSelectedWords,reviewId:fwReviewId})}).then(r=>r.json()).catch(()=>({correct:false}));
+      const result=await fetch('/api/fourward/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date,linker:fwSelectedLinker,words:fwSelectedWords})}).then(r=>r.json()).catch(()=>({correct:false}));
       const msg=document.getElementById('fwMessage');
       if(result.correct){ fw.solvedMap=fw.solvedMap||{}; fw.solvedMap[fwSelectedLinker]=fwSelectedWords.slice(); fwSolved.push('link:'+fwSelectedLinker,...fwSelectedWords); msg.style.color='var(--accent)'; msg.textContent='Group found.'; if(fwSolved.filter(x=>x.startsWith('link:')).length===4){fwFinished=true;document.getElementById('fwEnd').innerHTML='<h2>FourWard complete.</h2><p>You reached the finish!</p>';document.getElementById('fwEnd').classList.remove('hidden');} }
       else { const board=document.getElementById('fwWords'); board.classList.add('wrong-animate'); setTimeout(()=>board.classList.remove('wrong-animate'),400); fwLives--; msg.style.color='var(--danger)'; msg.textContent=fwLives?'Not quite. One life lost.':'Game over — here are the answers.'; if(!fwLives){fwFinished=true;await fwRevealAnswers();} }
@@ -732,7 +720,7 @@
     }
     async function fwRevealAnswers() {
       const box=document.getElementById('fwEnd'); box.innerHTML='<h2>Game over</h2><p>Here are the four groups:</p>'; box.classList.remove('hidden');
-      try { const data=await fetch('/api/fourward/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date,reviewId:fwReviewId})}).then(r=>r.json()); fw.revealedSolutions=data.solutions; box.innerHTML='<h2>Game over</h2><p>The correct groups are shown in red.</p>'; } catch { box.innerHTML+='<p>Could not load the answer key.</p>'; }
+      try { const data=await fetch('/api/fourward/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date})}).then(r=>r.json()); fw.revealedSolutions=data.solutions; box.innerHTML='<h2>Game over</h2><p>The correct groups are shown in red.</p>'; fwRender(); } catch { box.innerHTML+='<p>Could not load the answer key.</p>'; }
       fwSaveDaily();
     }
     async function fwShare(){const n=fwSolved.filter(x=>x.startsWith('link:')).length;const text=`FourWard ${fw.date}
