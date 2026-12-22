@@ -272,6 +272,7 @@ function serializeRoomState(room) {
     rejected: room.rejected,
     dupGroups: room.dupGroups,
     vetoes: room.vetoes,
+    vetoThreshold: getVetoThreshold(room),
     vetoedKeys: room.vetoedKeys,
     stoppedBy: room.stoppedBy,
     streakCallout: room.streakCallout,
@@ -304,12 +305,9 @@ function findPlayerInRoom(room, socketId) {
   return token ? { token, player: room.players[token] } : null;
 }
 
-function getVetoThreshold(room, targetId) {
-  const eligibleCount = Object.values(room.players).filter(
-    p => p.connected !== false && p.id !== room.hostId && p.id !== targetId
-  ).length;
-  if (eligibleCount <= 1) return 1;
-  return Math.min(4, Math.ceil(eligibleCount / 2));
+function getVetoThreshold(room) {
+  // One vote per two players, rounded down, with a minimum of one and a cap of four.
+  return Math.max(1, Math.min(4, Math.floor(Object.keys(room.players).length / 2)));
 }
 
 function ensureHost(room, socket, roomCode) {
@@ -907,21 +905,22 @@ io.on('connection', (socket) => {
     const found = findPlayerInRoom(room, socket.id);
     if (!found || found.token === room.hostId || found.token === targetId) return;
 
-    const key = room.gameType === 'lone-wolf' ? targetId : `${targetId}_${catIdx}`;
-    if (room.vetoedKeys[key]) return;
+    if (!Object.hasOwn(room.players, targetId)) return;
+    const loneWolf = room.gameType === 'lone-wolf';
+    if (!loneWolf && (!Number.isInteger(catIdx) || catIdx < 0 || catIdx >= room.categories.length)) return;
 
-    if (!room.vetoes[key]) room.vetoes[key] = [];
-    const idx = room.vetoes[key].indexOf(found.token);
-    if (idx === -1) room.vetoes[key].push(found.token);
-    else room.vetoes[key].splice(idx, 1);
+    const key = loneWolf ? targetId : `${targetId}_${catIdx}`;
+    const rejected = loneWolf ? room.lwRejected : room.rejected;
+    if (room.vetoedKeys[key] || rejected[key]) return;
 
-    const threshold = getVetoThreshold(Object.keys(room.players || {}).length);
-    if (room.vetoes[key].length >= threshold) {
-      if (room.gameType === 'lone-wolf') room.lwRejected[targetId] = !room.lwRejected[targetId];
-      else {
-        room.rejected[key] = !room.rejected[key];
-        if (room.rejected[key]) delete room.dupGroups[key];
-      }
+    const votes = room.vetoes[key] ??= [];
+    const idx = votes.indexOf(found.token);
+    if (idx === -1) votes.push(found.token);
+    else votes.splice(idx, 1);
+
+    if (votes.length >= getVetoThreshold(room)) {
+      rejected[key] = true;
+      if (!loneWolf) delete room.dupGroups[key];
       room.vetoedKeys[key] = true;
     }
     broadcastRoomState(room);
