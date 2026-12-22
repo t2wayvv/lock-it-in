@@ -197,6 +197,7 @@ function createRoom(code, gameType = 'lock-it-in') {
     lwGroups: {},
     lwRejected: {},
     lwEliminatedThisRound: [],
+    lwWinnerId: null,
     lwSuddenDeath: false,
     timerInterval: null,
     countdownInterval: null,
@@ -287,6 +288,7 @@ function serializeRoomState(room) {
     lwGroups: room.lwGroups,
     lwRejected: room.lwRejected,
     lwEliminatedThisRound: room.lwEliminatedThisRound,
+    lwWinnerId: room.lwWinnerId,
     lwSuddenDeath: room.lwSuddenDeath
   };
 }
@@ -329,6 +331,8 @@ function ensureHost(room, socket, roomCode) {
 }
 
 function resetPlayersForNewMatch(room) {
+  room.lwWinnerId = null;
+  room.streakCallout = '';
   Object.values(room.players).forEach(p => {
     p.score = 0;
     p.streak = 0;
@@ -415,14 +419,6 @@ function endRound(room, reasonText = 'Time is up!') {
     });
   });
 
-  const hotPlayers = Object.values(room.players)
-    .filter(p => (p.streak || 0) >= 2)
-    .sort((a, b) => b.streak - a.streak);
-
-  room.streakCallout = hotPlayers.length > 0
-    ? `🔥 ${hotPlayers[0].name} is on a ${hotPlayers[0].streak}-round hot streak!`
-    : '';
-
   broadcastRoomState(room);
 }
 
@@ -495,12 +491,15 @@ function calculateLockItInScores(room) {
   playerTokens.forEach(token => {
     const player = room.players[token];
     player.score += roundEarned[token];
-    if (roundGotUnique[token]) {
-      player.streak = (player.streak || 0) + 1;
-    } else if (roundEarned[token] === 0) {
-      player.streak = 0;
-    }
+    player.streak = roundGotUnique[token] ? (player.streak || 0) + 1 : 0;
   });
+
+  // Draw once per scored round so every player sees the same names.
+  const eligible = Object.values(room.players).filter(p => p.streak >= 2);
+  const featured = shuffleArray(eligible).slice(0, 3);
+  room.streakCallout = featured.length
+    ? '🔥 Hot streaks! ' + featured.map(p => `${p.name} (${p.streak} rounds)`).join(' · ')
+    : '';
 }
 
 function calculateLoneWolfScores(room) {
@@ -544,9 +543,11 @@ function calculateLoneWolfScores(room) {
     });
 
     room.lwEliminatedThisRound = eliminatedIds;
-    const alive = Object.values(room.players).filter(p => p.connected !== false && !p.eliminated);
+    const alive = contenders.filter(p => !p.eliminated && p.lives > 0);
 
-    if (alive.length <= 1) {
+    // Record the survivor now so later reconnects cannot change the result.
+    if (alive.length === 1 || (alive.length === 0 && eliminatedIds.length < 2)) {
+      room.lwWinnerId = alive[0]?.id ?? null;
       room.phase = 'GAMEOVER';
       room.lwSuddenDeath = false;
       broadcastRoomState(room);

@@ -255,8 +255,9 @@
           <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
             <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
-            <li><strong>Knockout:</strong> Match someone (or miss a Trap prompt) and lose a ❤️. Last wolf standing wins!</li>
-            <li><strong>Points Race:</strong> Every unique answer earns <strong>10 pts</strong>. Highest score wins.</li>
+            <li>Each unique, accepted answer earns <strong>10 points</strong>.</li>
+            <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. The last wolf with lives wins. If the last wolves go out together, they get one life each for sudden death.</li>
+            <li><strong>Points Race:</strong> Highest score after the chosen number of rounds wins. Tied leaders share the win.</li>
           </ul>
         </div>
       </div>
@@ -369,8 +370,8 @@
         <div class="rules-box">
           <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
-            <li>Give an answer <strong>no one else</strong> picks.</li>
-            <li>Matches cost a ❤️ in Knockout or 0 pts in Points Race.</li>
+            <li>Earn <strong>10 points</strong> for an answer no one else picks.</li>
+            <li>In Knockout, matches cost a ❤️. The last wolf with lives wins. In Points Race, the highest score wins.</li>
             <li>Watch out for ⚠️ <strong>Trap Prompts</strong>!</li>
           </ul>
         </div>
@@ -537,6 +538,7 @@
       <div id="boardView" class="card hidden">
         <h2>Standings</h2>
         <div id="boardPodiumRow" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:12px 0;"></div>
+        <div id="boardStreaks" class="hint" hidden></div>
         <div id="scoreList"></div>
         <div id="boardLetterPickWrap" class="host-only" style="margin-top:12px;">
           <label for="boardLetterSelect" class="hint">Next round letter (optional):</label>
@@ -553,6 +555,7 @@
         <h2 id="winnerName" style="color:var(--gold);">Winner</h2>
         <div id="winnerScore" class="hint"></div>
         <div id="podiumRow" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0;"></div>
+        <div id="finalStreaks" class="hint" hidden></div>
         <div id="finalScoreList" style="text-align:left;"></div>
         <button class="host-only" onclick="socket.emit('startRound')">Play Again</button>
         <button class="secondary host-only" onclick="socket.emit('backToLobby')">Back to Lobby</button>
@@ -1174,19 +1177,31 @@ ${location.origin}/?game=fourward`;try{await navigator.clipboard.writeText(text)
       return ` ${'❤️'.repeat(Math.max(0, p.lives ?? 0)) || '💀'}`;
     }
 
-    function renderPodium(sortedPlayers, isKnockout) {
-      const medals = ['🥇', '🥈', '🥉'];
-      const top = sortedPlayers.slice(0, 3);
-      let rank = 0;
-      return top.map((p, i) => {
-        if (i > 0) {
-          const prev = top[i - 1];
-          const sameStanding = isKnockout
-            ? (!!p.eliminated === !!prev.eliminated && (p.lives ?? 0) === (prev.lives ?? 0) && p.score === prev.score)
-            : p.score === prev.score;
-          if (!sameStanding) rank = i;
+    function rankPlayers(players, isLoneWolf) {
+      function compare(a, b) {
+        if (isLoneWolf && state.lwMode === 'knockout') {
+          return Number(b.id === state.lwWinnerId) - Number(a.id === state.lwWinnerId)
+            || Number(a.eliminated) - Number(b.eliminated)
+            || b.lives - a.lives
+            || b.score - a.score;
         }
-        const medal = medals[rank] || `#${rank + 1}`;
+        return b.score - a.score;
+      }
+      const sorted = [...players].sort(compare);
+      let rank = 0;
+      return sorted.map((player, index) => {
+        if (!index || compare(player, sorted[index - 1]) !== 0) rank = index + 1;
+        return { ...player, rank, listRank: isLoneWolf ? rank : index + 1 };
+      });
+    }
+
+    function renderPodium(sortedPlayers) {
+      const medals = ['🥇', '🥈', '🥉'];
+      const top = state.gameType === 'lone-wolf'
+        ? sortedPlayers.filter(p => p.rank <= 3)
+        : sortedPlayers.slice(0, 3);
+      return top.map(p => {
+        const medal = medals[p.rank - 1];
         const streakTag = (p.streak || 0) >= 2 ? ` · 🔥${p.streak}` : '';
         return `<div class="rules-box" style="text-align:center;"><div style="font-size:20px;">${medal}</div><strong>${p.name}</strong><div class="hint" style="margin:2px 0 0;">${p.score} pts${streakTag}</div></div>`;
       }).join('');
@@ -1410,21 +1425,26 @@ ${location.origin}/?game=fourward`;try{await navigator.clipboard.writeText(text)
         document.getElementById('votingList').innerHTML = html;
       }
 
+      if (state.phase !== 'LEADERBOARD' && state.phase !== 'GAMEOVER') return;
+      const isLoneWolf = state.gameType === 'lone-wolf';
+      const sorted = rankPlayers(players, isLoneWolf);
+      const streaks = document.getElementById(state.phase === 'GAMEOVER' ? 'finalStreaks' : 'boardStreaks');
+      streaks.textContent = isLoneWolf ? '' : state.streakCallout;
+      streaks.hidden = !streaks.textContent;
+
       if (state.phase === 'LEADERBOARD') {
         document.getElementById('boardView').classList.remove('hidden');
         const boardLetterWrap = document.getElementById('boardLetterPickWrap');
         if (boardLetterWrap) boardLetterWrap.classList.toggle('hidden', state.gameType === 'lone-wolf');
         syncHostLetterSelect(state.allowedLetters);
-        const sorted = [...players].sort((a, b) => (b.lives ?? 0) - (a.lives ?? 0) || b.score - a.score);
-        const callout = state.streakCallout ? `<div class="hint" style="margin-bottom:8px;">${state.streakCallout}</div>` : '';
         const boardPodium = document.getElementById('boardPodiumRow');
         if (boardPodium) {
           boardPodium.style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(1, sorted.length))}, minmax(0, 1fr))`;
-          boardPodium.innerHTML = renderPodium(sorted, state.gameType === 'lone-wolf' && state.lwMode === 'knockout');
+          boardPodium.innerHTML = renderPodium(sorted);
         }
-        document.getElementById('scoreList').innerHTML = callout + sorted.map((p, i) => {
+        document.getElementById('scoreList').innerHTML = sorted.map(p => {
           const streakTag = (p.streak || 0) >= 2 ? ` 🔥${p.streak}` : '';
-          return `<div class="vote-item ${p.eliminated ? 'rejected' : ''}"><span>#${i + 1} ${p.name}${livesBadge(p)}${streakTag}</span><strong>${p.score} pts</strong></div>`;
+          return `<div class="vote-item ${p.eliminated ? 'rejected' : ''}"><span>#${p.listRank} ${p.name}${livesBadge(p)}${streakTag}</span><strong>${p.score} pts</strong></div>`;
         }).join('');
         document.getElementById('nextRoundBtn').innerText = state.gameType === 'lone-wolf' ? 'Pick Next Prompt' : 'Next Round';
       }
@@ -1432,17 +1452,23 @@ ${location.origin}/?game=fourward`;try{await navigator.clipboard.writeText(text)
       if (state.phase === 'GAMEOVER') {
         playTone(784, 0.25, 'triangle');
         document.getElementById('gameOverView').classList.remove('hidden');
-        const sorted = [...players].sort((a, b) => (b.eliminated ? 1 : 0) - (a.eliminated ? 1 : 0) || (b.lives ?? 0) - (a.lives ?? 0) || b.score - a.score);
-        const winner = sorted[0];
-        document.getElementById('winnerName').innerText = winner ? winner.name : 'Nobody';
-        document.getElementById('winnerScore').innerText = `${winner?.score ?? 0} pts${livesBadge(winner || {})}`;
-        const medals = ['🥇', '🥈', '🥉'];
+        let winners = sorted.slice(0, 1);
+        if (isLoneWolf && state.lwMode === 'knockout') {
+          winners = sorted.filter(p => p.id === state.lwWinnerId);
+        } else if (isLoneWolf) {
+          winners = sorted.filter(p => p.rank === 1);
+        }
+        const winner = winners[0];
+        document.getElementById('winnerName').innerText = winners.map(p => p.name).join(', ') || 'Nobody';
+        document.getElementById('winnerScore').innerText = winners.length > 1
+          ? `Joint winners · ${winner.score} pts each`
+          : `${winner?.score ?? 0} pts${livesBadge(winner || {})}`;
         const podiumEl = document.getElementById('podiumRow');
         podiumEl.style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(1, sorted.length))}, minmax(0, 1fr))`;
-        podiumEl.innerHTML = renderPodium(sorted, state.gameType === 'lone-wolf' && state.lwMode === 'knockout');
-        document.getElementById('finalScoreList').innerHTML = sorted.map((p, i) => {
+        podiumEl.innerHTML = renderPodium(sorted);
+        document.getElementById('finalScoreList').innerHTML = sorted.map(p => {
           const streakTag = (p.streak || 0) >= 2 ? ` 🔥${p.streak}` : '';
-          return `<div class="vote-item"><span>#${i + 1} ${p.name}${livesBadge(p)}${streakTag}</span><strong>${p.score} pts</strong></div>`;
+          return `<div class="vote-item"><span>#${p.listRank} ${p.name}${livesBadge(p)}${streakTag}</span><strong>${p.score} pts</strong></div>`;
         }).join('');
       }
     });
