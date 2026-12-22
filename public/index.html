@@ -131,6 +131,56 @@
     .rules-box h4 { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
     .rules-box ul { margin: 0; padding-left: 16px; color: var(--muted); }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+    /* Arcade art direction: print-like ink, paper and vermilion. */
+    :root { --bg:#080808; --surface:#181818; --surface-alt:#101010; --pill:#272727; --border:#303030; --text:#f5f5f1; --muted:#b3b3b0; --accent:#e50914; --accent-hover:#ff1b26; --accent-ink:#fff; --gold:#e5b66c; --shadow:0 5px 16px rgba(0,0,0,.28); }
+    :root[data-theme="light"] { --bg:#f1f1ef; --surface:#fff; --surface-alt:#e9e9e7; --pill:#dededb; --border:#c9c9c5; --text:#222; --muted:#666; --accent:#c8101e; --accent-hover:#a20d18; --accent-ink:#fff; --gold:#8a5a18; --shadow:0 4px 14px rgba(35,34,30,.055); }
+    body { padding:clamp(12px,3vw,28px); background:var(--bg); }
+    .app { max-width:920px; }
+    .card { border-radius:8px; box-shadow:var(--shadow); }
+    h1,h2,h3 { letter-spacing:-.035em; }
+    h1 { font-size:clamp(28px,6vw,40px); }
+    button,input,select { border-radius:6px; }
+    button { transition:background-color .16s ease,border-color .16s ease,transform .16s ease; }
+    button:not(:disabled):hover { filter:brightness(1.06); }
+    button:not(:disabled):active { transform:translateY(1px); }
+    .game-choice { border-width:1px; border-radius:7px; padding:15px; }
+    .game-choice.active { box-shadow:inset 3px 0 var(--accent); }
+    #joinScreen > h1 { margin-bottom:4px; }
+    #joinScreen > h1 + .hint { margin-bottom:22px; }
+    #joinScreen > .game-choice:first-of-type { background:var(--surface-alt); border:1px solid var(--accent); border-left:4px solid var(--accent) !important; padding:19px; }
+    #joinScreen > .game-choice:first-of-type small { max-width:48ch; line-height:1.45; }
+    .badge-chip { border-radius:5px; }
+    .room-box,.fw-grid { border-radius:7px; }
+    .fw-word { border-radius:5px; }
+    .fourward-feature { min-height:235px; margin:18px 0 30px; padding:32px; color:#fff; background:linear-gradient(90deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.74) 50%,rgba(0,0,0,.18) 100%),linear-gradient(135deg,#402023,#161616 55%,#292929); border:0; border-left:5px solid var(--accent); display:grid; grid-template-columns:1fr auto; gap:8px 20px; align-items:end; }
+    .fourward-kicker { color:#ff5b61; font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    .fourward-feature h2 { margin:5px 0 8px; font-size:clamp(34px,7vw,54px); }
+    .fourward-feature p { margin:0; max-width:48ch; color:#ddd; line-height:1.5; }
+    .fourward-feature button { width:auto; min-width:155px; margin:0; background:var(--accent); color:#fff; }
+    #joinScreen > .game-picker .game-choice { background:#202020; border-color:#333; }
+    #joinScreen > .game-picker .game-choice:hover { border-color:#666; }
+    #joinScreen > .game-picker .game-choice.active { border-left:3px solid var(--accent); }
+    /* Carry the same screen language into every game view. */
+    #gameScreen .card { background:var(--surface); border-color:#292929; }
+    .top-bar { padding-bottom:10px; border-bottom:1px solid var(--border); }
+    .badge-chip { background:#202020; border-color:#353535; color:#f0f0ed; font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
+    .room-box { background:#111; border-color:#303030; }
+    .pill { border-radius:4px; background:#292929; }
+    .game-choice,.prompt-card { border-radius:6px; }
+    .prompt-card { background:#151515; border-color:#343434; }
+    .prompt-card.selected,.fw-word.selected,.fw-linker.selected { background:rgba(229,9,20,.14); border-color:var(--accent); }
+    .vote-item { background:#141414; border-color:#303030; border-radius:5px; }
+    .rules-box { background:#151515; border-color:#303030; border-radius:6px; }
+    .timer { color:#eee; }
+    .timer.urgent { color:#ff4d56; }
+    .big-letter { color:var(--accent); }
+    button.secondary { background:#303030; color:#f4f4f1; }
+    :root[data-theme="light"] .badge-chip { background:var(--surface-alt); border-color:var(--border); color:var(--text); }
+    :root[data-theme="light"] #gameScreen .card,:root[data-theme="light"] .room-box,:root[data-theme="light"] .prompt-card,:root[data-theme="light"] .vote-item,:root[data-theme="light"] .rules-box { background:var(--surface); border-color:var(--border); }
+    :root[data-theme="light"] .pill,:root[data-theme="light"] button.secondary { background:var(--pill); color:var(--text); }
+    #joinScreen > .game-picker { margin:10px 0 18px; }
+    #joinScreen > label { display:block; font-size:12px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+    @media(max-width:520px) { .fourward-feature { min-height:210px; grid-template-columns:1fr; padding:22px; } .fourward-feature button { width:100%; margin-top:8px; } }
   </style>
 </head>
 <body>
@@ -161,7 +211,7 @@
       </div>
       <div class="rules-grid">
         <div class="rules-box">
-          <h4>🔤 Lock It In</h4>
+          <h4>Lock It In</h4>
           <ul>
             <li>A random letter drops—fill every category with a word starting with that letter.</li>
             <li>Finish first? Hit <strong>LOCK IT IN!</strong> to trigger an <strong>8s countdown</strong> for everyone else.</li>
@@ -169,7 +219,7 @@
           </ul>
         </div>
         <div class="rules-box">
-          <h4>🐺 Lone Wolf <span class="dev-badge">In Development</span></h4>
+          <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
             <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
             <li><strong>Knockout:</strong> Match someone (or miss a Trap prompt) and lose a ❤️. Last wolf standing wins!</li>
@@ -180,7 +230,7 @@
     </div>
 
     <div id="fourwardScreen" class="card hidden">
-      <div class="top-bar"><h1 style="margin:0">🧩 FourWard</h1><span class="badge-chip">Daily Puzzle</span></div>
+      <div class="top-bar"><h1 style="margin:0">FourWard</h1><span class="badge-chip">Daily Puzzle</span></div>
       <p class="hint">Choose a possible linker, then gather the four words that belong with it. Build four groups from the word cards.</p>
       <div id="fwReviewWrap" class="hidden"><label for="fwReviewSelect">Review puzzle</label><select id="fwReviewSelect" onchange="fwLoadReview(this.value)"></select></div>
       <div id="fwUnavailable" class="hidden"></div>
@@ -207,19 +257,19 @@
       <label>Your Name</label>
       <input id="nameInput" placeholder="Your name..." maxlength="18" />
 
-      <button type="button" class="game-choice" style="width:100%;margin:12px 0 4px;border-color:var(--accent);" onclick="window.location.href='/?game=fourward'">
-        🧩 FourWard — Daily Puzzle
-        <small>Four groups. Three lives. A new challenge every day.</small>
-      </button>
+      <section class="fourward-feature">
+        <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Choose a linker, gather its four words, and make it to the finish with three lives.</p></div>
+        <button type="button" onclick="window.location.href='/?game=fourward'">Play FourWard</button>
+      </section>
 
       <label style="margin-top:12px; display:block;">More Arcade Games · Multiplayer Rooms</label>
       <div class="game-picker">
         <button type="button" id="pickLockItIn" class="game-choice active" onclick="selectCreateGame('lock-it-in')">
-          🔤 Lock It In
+          Lock It In
           <small>Letter categories, 8s lock-in, duplicates & vetoes</small>
         </button>
         <button type="button" id="pickLoneWolf" class="game-choice" onclick="selectCreateGame('lone-wolf')">
-          🐺 Lone Wolf <span class="dev-badge">In Dev</span>
+          Lone Wolf <span class="dev-badge">In Dev</span>
           <small>Fresh prompt each round, overlap & Knockout lives</small>
         </button>
       </div>
@@ -239,7 +289,7 @@
       <hr />
       <div class="rules-grid">
         <div class="rules-box">
-          <h4>🔤 Lock It In</h4>
+          <h4>Lock It In</h4>
           <ul>
             <li>Fill categories starting with the round letter before time runs out.</li>
             <li>Hit <strong>LOCK IT IN!</strong> for an 8s warning.</li>
@@ -247,7 +297,7 @@
           </ul>
         </div>
         <div class="rules-box">
-          <h4>🐺 Lone Wolf <span class="dev-badge">In Development</span></h4>
+          <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
             <li>Give an answer <strong>no one else</strong> picks.</li>
             <li>Matches cost a ❤️ in Knockout or 0 pts in Points Race.</li>
@@ -273,10 +323,10 @@
 
         <div class="game-picker host-only" style="margin-bottom:14px;">
           <button type="button" id="lobbyGameLock" class="game-choice" onclick="switchGame('lock-it-in')">
-            🔤 Lock It In <small>Classic letter categories</small>
+            Lock It In <small>Classic letter categories</small>
           </button>
           <button type="button" id="lobbyGameWolf" class="game-choice" onclick="switchGame('lone-wolf')">
-            🐺 Lone Wolf <span class="dev-badge">In Dev</span> <small>Overlap prompts & Knockout</small>
+            Lone Wolf <span class="dev-badge">In Dev</span> <small>Overlap prompts & Knockout</small>
           </button>
         </div>
 
@@ -676,7 +726,7 @@
       fwGuesses.add(guessKey);
       const result=await fetch('/api/fourward/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date,linker:fwSelectedLinker,words:fwSelectedWords,reviewId:fwReviewId})}).then(r=>r.json()).catch(()=>({correct:false}));
       const msg=document.getElementById('fwMessage');
-      if(result.correct){ fw.solvedMap=fw.solvedMap||{}; fw.solvedMap[fwSelectedLinker]=fwSelectedWords.slice(); fwSolved.push('link:'+fwSelectedLinker,...fwSelectedWords); msg.style.color='var(--accent)'; msg.textContent='✨ Group found!'; if(fwSolved.filter(x=>x.startsWith('link:')).length===4){fwFinished=true;document.getElementById('fwEnd').innerHTML='<h2>🎉 FourWard complete!</h2><p>You reached the finish!</p>';document.getElementById('fwEnd').classList.remove('hidden');} }
+      if(result.correct){ fw.solvedMap=fw.solvedMap||{}; fw.solvedMap[fwSelectedLinker]=fwSelectedWords.slice(); fwSolved.push('link:'+fwSelectedLinker,...fwSelectedWords); msg.style.color='var(--accent)'; msg.textContent='Group found.'; if(fwSolved.filter(x=>x.startsWith('link:')).length===4){fwFinished=true;document.getElementById('fwEnd').innerHTML='<h2>FourWard complete.</h2><p>You reached the finish!</p>';document.getElementById('fwEnd').classList.remove('hidden');} }
       else { const board=document.getElementById('fwWords'); board.classList.add('wrong-animate'); setTimeout(()=>board.classList.remove('wrong-animate'),400); fwLives--; msg.style.color='var(--danger)'; msg.textContent=fwLives?'Not quite. One life lost.':'Game over — here are the answers.'; if(!fwLives){fwFinished=true;await fwRevealAnswers();} }
       fwSelectedWords=[];fwSelectedLinker='';fwRender();if(result.correct){const rows=document.querySelectorAll('.fw-solved-group');const row=rows[rows.length-1];if(row){row.classList.add('just-solved');setTimeout(()=>row.classList.remove('just-solved'),700);}if(fwSolved.filter(x=>x.startsWith('link:')).length===4){const journey=document.getElementById('fwJourney');journey.classList.add('celebrate');setTimeout(()=>journey.classList.remove('celebrate'),900);}}fwSaveDaily();
     }
@@ -874,7 +924,7 @@ ${location.origin}/?game=fourward`;try{await navigator.clipboard.writeText(text)
       gameScreen.setAttribute('data-is-host', isHost ? 'true' : 'false');
 
       document.getElementById('gameBadge').classList.remove('hidden');
-      document.getElementById('gameBadge').innerText = state.gameType === 'lone-wolf' ? '🐺 Lone Wolf' : '🔤 Lock It In';
+      document.getElementById('gameBadge').innerText = state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
       document.getElementById('roundBadge').classList.toggle('hidden', state.phase === 'LOBBY');
       document.getElementById('roundBadge').innerText = state.lwSuddenDeath
         ? '⚡ Sudden Death'
@@ -1002,7 +1052,7 @@ ${location.origin}/?game=fourward`;try{await navigator.clipboard.writeText(text)
       if (state.phase === 'VOTING') {
         document.getElementById('voteView').classList.remove('hidden');
         if (state.gameType === 'lone-wolf') {
-          document.getElementById('stopBanner').innerText = `🐺 ${state.lwPrompt}`;
+          document.getElementById('stopBanner').innerText = `${state.lwPrompt}`;
           const contenders = players.filter(p => p.connected !== false && !(state.lwMode === 'knockout' && p.eliminated));
           const grpCounts = {};
           contenders.forEach(p => {
