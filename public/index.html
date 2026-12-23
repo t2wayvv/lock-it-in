@@ -1173,7 +1173,7 @@
     async function fwShare() {
       if (fwChecking) return;
       const n = fwSolved.length;
-      const text = [`FourWard #${fw.id.slice(3)}`, '🟩'.repeat(n) + '⬛'.repeat(4 - n),
+      const text = [`FourWard ${fw.date}`, '🟩'.repeat(n) + '⬛'.repeat(4 - n),
         fwHearts(), location.origin + '/?game=fourward'].join('\n');
       try {
         await navigator.clipboard.writeText(text);
