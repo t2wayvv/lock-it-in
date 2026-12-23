@@ -32,15 +32,15 @@ const addedSets = [
   },
   {
     groups: [
-      ['Words after “screen”', ['SAVER', 'DOOR', 'TIME', 'TEST']],
+      ['Words after “screen”', ['SAVER', 'DOOR', 'TIME', 'SHOT']],
       ['Words that follow “off” in familiar terms', ['SIDE', 'SHORE', 'KEY', 'BEAT']],
       ['Can go flat through loss of charge or fizz', ['BATTERY', 'SODA', 'BEER', 'CHAMPAGNE']],
       ['Words before “book”', ['NOTE', 'CASE', 'TEXT', 'COOK']]
     ],
     decoys: [
-      'Contain a doubled vowel',
+      'Begin with SH or CH',
       'Contain an adjacent A–Z pair like AB',
-      'Words after “back”',
+      'Words before “keeper”',
       'Words after “bed”'
     ]
   },

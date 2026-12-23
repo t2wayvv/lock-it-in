@@ -11,6 +11,7 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+const previewFourward = process.argv.includes('--fourward-preview');
 const fourwardByDate = new Map(fourwardPuzzles.map(puzzle => [puzzle.date, puzzle]));
 const dublinCalendar = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Dublin', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -20,25 +21,48 @@ function dublinDate() {
   const parts = Object.fromEntries(dublinCalendar.formatToParts(new Date()).map(p => [p.type, p.value]));
   return [parts.year, parts.month, parts.day].join('-');
 }
+function fourwardDate(requestedDate) {
+  const today = dublinDate();
+  // Only the separate loopback preview server accepts a date from a player.
+  if (!previewFourward) return today;
+  if (requestedDate) return requestedDate;
+  const tomorrow = new Date(today + 'T00:00:00Z');
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return tomorrow.toISOString().slice(0, 10);
+}
+
 app.post('/api/fourward/reveal', express.json(), (req, res) => {
   const { date } = req.body || {};
-  const puzzle = fourwardByDate.get(dublinDate());
+  const puzzle = fourwardByDate.get(fourwardDate(req.body?.date));
   if (!puzzle || date !== puzzle.date) return res.status(400).json({ error: 'Puzzle unavailable.' });
   res.json({ solutions: puzzle.solutions });
 });
 app.get('/api/fourward/today', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  const date = dublinDate();
+  const date = fourwardDate(req.query.date);
   const puzzle = fourwardByDate.get(date);
+  const preview = previewFourward ? {
+    first: fourwardPuzzles[0].date, last: fourwardPuzzles.at(-1).date
+  } : undefined;
   if (!puzzle) return res.status(404).json({
+    preview,
     unavailable: true, date, launchDate: fourwardPuzzles[0].date,
     error: `No FourWard puzzle is scheduled for ${date} (Dublin time).`
   });
-  res.json({ id: puzzle.id, date: puzzle.date, words: shuffleArray(puzzle.words), linkers: shuffleArray(puzzle.linkers) });
+  res.json({ preview, id: puzzle.id, date: puzzle.date, words: shuffleArray(puzzle.words), linkers: shuffleArray(puzzle.linkers) });
+});
+app.post('/api/fourward/lifeline', express.json(), (req, res) => {
+  const puzzle = fourwardByDate.get(fourwardDate(req.body?.date));
+  if (!puzzle || req.body?.date !== puzzle.date) {
+    return res.status(400).json({ error: 'Puzzle unavailable.' });
+  }
+  const answers = new Set(puzzle.solutions.map(s => s.linker));
+  const decoys = puzzle.linkers.filter(linker => !answers.has(linker));
+  res.json({ removed: shuffleArray(decoys).slice(0, 2) });
 });
 app.post('/api/fourward/check', express.json(), (req, res) => {
   const { date, linker, words } = req.body || {};
-  const puzzle = fourwardByDate.get(dublinDate());
+  const puzzle = fourwardByDate.get(fourwardDate(req.body?.date));
   if (!puzzle || date !== puzzle.date || !Array.isArray(words) || words.length !== 4) return res.status(400).json({ error: 'Invalid daily selection.' });
   if (new Set(words).size !== 4 || !words.every(w => puzzle.words.includes(w)) || !puzzle.linkers.includes(linker)) {
     return res.status(400).json({ error: 'Refresh to load the current board.' });
@@ -1007,7 +1031,13 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Game server running at http://localhost:${PORT}`);
-});
+if (previewFourward) {
+  server.listen(3001, '127.0.0.1', () => {
+    console.log('FourWard preview: http://127.0.0.1:3001/?game=fourward');
+  });
+} else {
+  const PORT = process.env.PORT || 3000;
+  server.listen(PORT, () => {
+    console.log(`Game server running at http://localhost:${PORT}`);
+  });
+}

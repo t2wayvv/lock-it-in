@@ -8,6 +8,7 @@ const letters = word => word.replace(/[^A-Z]/g, '');
 const vowels = word => letters(word).replace(/[^AEIOU]/g, '');
 const reversed = word => [...word].reverse().join('');
 const rules = new Map([
+  ['Begin with SH or CH', w => /^[SC]H/.test(w)],
   ['Use only the top row of a QWERTY keyboard', w => /^[QWERTYUIOP]+$/.test(w)],
   // Common silent-letter patterns for these boards. Pronunciation and
   // whether the remaining letters make a word still need editorial review.

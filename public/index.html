@@ -75,6 +75,10 @@
     @media(prefers-reduced-motion:reduce) { .fw-solved-group,.fw-word.wrong-animate,.fw-linker.wrong-animate { animation:none; } }
     .fw-solved-group strong { display:block; color:var(--accent); margin-bottom:6px; }
     .fw-lives { font-size:24px; letter-spacing:5px; }
+    #fwLifeline { color:var(--gold); border:1px solid currentColor; margin:0 0 10px; }
+    @media (prefers-reduced-motion:no-preference) {
+      #fwLinkers .removing { opacity:0; transition:opacity .35s ease; }
+    }
     .fw-journey { position:relative; margin:16px 8px 22px; height:88px; }
     .fw-route { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
     .fw-route path { fill:none; stroke:var(--border); stroke-width:3; stroke-linecap:round; }
@@ -155,6 +159,8 @@
     .fw-blank { display:inline-block; width:.75em; margin:0 .08em; color:transparent; border-bottom:2px solid var(--accent); background:rgba(229,9,20,.12); }
     .fw-letter { text-decoration:underline 2px var(--accent); text-underline-offset:2px; }
     .fw-help { font-size:14px; line-height:1.45; margin:8px 0 12px; }
+    #fwPreview:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+    #fwPreview input, #fwPreview button { width:auto; margin:0; font-size:14px; padding:9px; }
     .fw-help summary { cursor:pointer; font-weight:700; }
     .fw-help ul { margin:8px 0; padding-left:1.3em; }
     .fw-help li + li { margin-top:6px; }
@@ -264,7 +270,14 @@
     </div>
 
     <div id="fourwardScreen" class="card hidden">
-      <div class="top-bar"><h1 style="margin:0">FourWard</h1><span class="badge-chip">Daily Puzzle</span></div>
+      <div class="top-bar"><h1 style="margin:0">FourWard</h1><span id="fwBadge" class="badge-chip">Daily Puzzle</span></div>
+      <form id="fwPreview" hidden>
+        <input type="hidden" name="game" value="fourward">
+        <label for="fwPreviewDate">Preview date</label>
+        <input id="fwPreviewDate" type="date" name="date" required>
+        <button type="submit">Load puzzle</button>
+        <button type="button" class="secondary" id="fwPreviewReset" hidden>Reset attempt</button>
+      </form>
       <p class="hint">Choose a linker and its four words. Each <span class="fw-blank" aria-label="blank">_</span> hides one letter. No typing needed.</p>
       <details class="fw-help">
         <summary>How to play FourWard</summary>
@@ -277,6 +290,7 @@
           <li>Select four matching tiles and tap <strong>Lock It In</strong>.</li>
           <li>Correct guesses reveal the group’s missing letters.</li>
           <li>You have <strong>three lives</strong>. Each new wrong guess costs one.</li>
+          <li>On your last life, you can use the <strong>🛟 Lifeline</strong> once to remove two random decoys. The 🛟 appears beside your hearts when you share.</li>
         </ul>
       </details>
       <dialog id="fwTutorial" aria-labelledby="fwPracticeTitle" aria-describedby="fwPracticeIntro">
@@ -313,12 +327,14 @@
         <h3 style="margin-bottom:4px">Word pool</h3>
         <div id="fwWords" class="fw-grid"></div>
         <button type="button" class="secondary" style="margin:0 0 12px" onclick="fwShuffleWords()">↻ Shuffle Words</button>
-        <h3>Build a group</h3><div id="fwLinkers" class="fw-linkers"></div>
+        <h3>Build a group</h3>
+        <button type="button" class="secondary hidden" id="fwLifeline" onclick="fwUseLifeline()">🛟 Lifeline · Remove 2 random decoys</button>
+        <div id="fwLinkers" class="fw-linkers"></div>
         <p id="fwSelection" class="hint">Choose a linker, then gather four words.</p>
         <button id="fwSubmit" onclick="fwSubmit()">Lock It In</button>
         <div id="fwMessage" class="error-text" aria-live="polite"></div>
         <div id="fwEnd" class="hidden"></div>
-        <button class="secondary" onclick="fwShare()">Share Results</button>
+        <button class="secondary" id="fwShareButton" onclick="fwShare()">Share Results</button>
         <button class="secondary" onclick="window.location.href='/'">Back to Arcade</button>
       </div>
     </div>
@@ -746,10 +762,34 @@
 
     let fw = null, fwWordOrder = [], fwLinkerOrder = [], fwSelectedWords = [], fwSelectedLinker = '', fwSolved = [], fwGuesses = new Set(), fwLives = 3, fwFinished = false;
     let fwChecking = false;
+    let fwRemoved = [];
+    function fwHearts() {
+      return '❤️'.repeat(fwLives) + '🖤'.repeat(3 - fwLives) + (fwRemoved.length ? '🛟' : '');
+    }
+    function fwCanUseLifeline() {
+      return fwLives === 1 && !fwFinished && !fwRemoved.length;
+    }
+    // Keep the draw separate so a stale tab saving its guesses cannot undo it.
+    function fwStorageKey(kind = '') {
+      return (fw.preview ? 'fourward_preview_' : 'fourward_') + kind + fw.date;
+    }
+    function fwLifelineKey() { return fwStorageKey('lifeline_'); }
+    function fwSavedLifeline() {
+      try { return JSON.parse(localStorage.getItem(fwLifelineKey())); }
+      catch { return null; }
+    }
+    function fwApplyLifeline(removed) {
+      if (!Array.isArray(removed) || removed.length !== 2 || new Set(removed).size !== 2 ||
+          !removed.every(link => fw.linkers.includes(link) && !fwSolved.some(g => g.linker === link))) return false;
+      fwRemoved = removed;
+      fwLinkerOrder = fwLinkerOrder.filter(link => !removed.includes(link));
+      if (removed.includes(fwSelectedLinker)) fwSelectedLinker = '';
+      return true;
+    }
     function fwSaveDaily() {
       if (!fw) return;
       try {
-        localStorage.setItem('fourward_' + fw.date, JSON.stringify({
+        localStorage.setItem(fwStorageKey(), JSON.stringify({
           lives: fwLives, groups: fwSolved, guesses: [...fwGuesses]
         }));
       } catch { /* Storage is optional. */ }
@@ -759,8 +799,20 @@
       const toTile = word => fw.words.find(tile => tile.length === word.length &&
         [...tile].every((c,i) => c === '_' || c === word[i]));
       try {
-        const saved = JSON.parse(localStorage.getItem('fourward_' + fw.date));
+        const saved = JSON.parse(localStorage.getItem(fwStorageKey()));
         if (!saved) return;
+        // FW-002 changed after launch. Keep completed groups and lives, but
+        // allow a fresh attempt at any guess involving the replaced tile.
+        if (fw.id === 'FW-002' && fw.words.includes('SHO_')) {
+          for (const group of saved.groups || []) {
+            const i = group.tiles.indexOf('_EST');
+            if (i !== -1) {
+              group.tiles[i] = 'SHO_';
+              group.words[i] = 'SHOT';
+            }
+          }
+          saved.guesses = saved.guesses.filter(key => !JSON.parse(key).includes('_EST'));
+        }
         const groups = saved.groups || Object.entries(saved.solvedMap || {}).map(([linker, words]) =>
           ({ linker, words, tiles: words.map(toTile) }));
         if (groups.length > 4 || groups.some(g => !fw.linkers.includes(g.linker) ||
@@ -774,6 +826,7 @@
         fwLives = Math.max(0, Math.min(3, Number(saved.lives) || 0));
         fwSolved = groups;
         fwFinished = fwLives === 0 || fwSolved.length === 4;
+        if (fwLives <= 1) fwApplyLifeline(fwSavedLifeline());
       } catch { /* Ignore incomplete saved data. */ }
     }
     function fwEscape(value) { const el=document.createElement('span'); el.textContent=value; return el.innerHTML; }
@@ -861,7 +914,7 @@
         skip.classList.add('hidden');
         pause.textContent = 'Replay';
         done.classList.remove('hidden');
-        hint.textContent = 'Find four groups in the daily puzzle. Four of eight linkers are decoys. The four blanks can be in any group. You have three lives.';
+        hint.textContent = 'Find four groups. Four of eight linkers are decoys, and blanks can be in any group. You have three lives. On your last life, the optional 🛟 Lifeline removes two random decoys.';
         done.focus();
       });
 
@@ -898,25 +951,52 @@
     }
     const showFourwardTutorial = setupFourwardTutorial();
 
+    function showFourwardPreview(data) {
+      document.getElementById('fwPreview').hidden = false;
+      document.getElementById('fwBadge').textContent = data.id ? 'Local preview · ' + data.id : 'Local preview';
+      document.getElementById('fwShareButton').hidden = true;
+      const picker = document.getElementById('fwPreviewDate');
+      picker.min = data.preview.first;
+      picker.max = data.preview.last;
+      picker.value = data.date;
+      const reset = document.getElementById('fwPreviewReset');
+      reset.hidden = !data.id;
+      reset.onclick = () => {
+        if (!fw?.preview || fwChecking) return;
+        localStorage.removeItem(fwStorageKey());
+        localStorage.removeItem(fwLifelineKey());
+        location.replace('/?game=fourward&date=' + fw.date);
+      };
+    }
+
     async function initFourward() {
       if (new URLSearchParams(location.search).get('game') !== 'fourward') return;
       document.getElementById('joinScreen').classList.add('hidden');
       document.getElementById('fourwardScreen').classList.remove('hidden');
       document.getElementById('fwUnavailable').classList.add('hidden');
       try {
-        const response = await fetch('/api/fourward/today', { cache: 'no-store' });
+        const api = new URL('/api/fourward/today', location.origin);
+        const date = new URLSearchParams(location.search).get('date');
+        if (date) api.searchParams.set('date', date);
+        const response = await fetch(api, { cache: 'no-store' });
         const data = await response.json().catch(() => null);
+        if (data?.preview) showFourwardPreview(data);
         if (!response.ok || !Array.isArray(data?.words) || !Array.isArray(data?.linkers)) {
           throw new Error(data?.error || `Could not load FourWard (HTTP ${response.status}). Check that the game server is running and up to date.`);
         }
-        fw=data; fwWordOrder=fw.words.slice(); fwLinkerOrder=fw.linkers.slice(); fwSelectedWords=[]; fwSelectedLinker=''; fwSolved=[]; fwGuesses=new Set(); fwLives=3; fwFinished=false; fwRestoreDaily();
+        fw=data; fwWordOrder=fw.words.slice(); fwLinkerOrder=fw.linkers.slice(); fwSelectedWords=[]; fwSelectedLinker=''; fwSolved=[]; fwGuesses=new Set(); fwLives=3; fwFinished=false; fwRemoved=[]; fwRestoreDaily();
         document.getElementById('fwGame').classList.remove('hidden'); document.getElementById('fwUnavailable').classList.add('hidden');
         document.getElementById('fwDate').textContent=fw.date; fwRender(); if(fwFinished&&fwLives===0) await fwRevealAnswers();
-        showFourwardTutorial();
+        if (!fw.preview) showFourwardTutorial();
       } catch (e) { document.getElementById('fwLoadError').textContent=e.message; document.getElementById('fwUnavailable').classList.remove('hidden'); }
     }
     function fwRender() {
-      document.getElementById('fwLives').textContent='❤️'.repeat(fwLives)+'🖤'.repeat(3-fwLives);
+      document.getElementById('fwLives').textContent = fwHearts();
+      document.getElementById('fwShareButton').disabled = fwChecking;
+      document.getElementById('fwPreviewReset').disabled = fwChecking;
+      const lifeline = document.getElementById('fwLifeline');
+      lifeline.classList.toggle('hidden', !fwCanUseLifeline());
+      lifeline.disabled = fwChecking;
       fwSaveDaily();
       const solvedLinks = fwSolved.map(group => group.linker);
       const progress=fwFinished&&fwLives===0?0:solvedLinks.length;
@@ -961,6 +1041,55 @@
     function fwShuffleWords() { if(!fw || fwChecking || fwFinished)return; const old=fwShuffleList(fwWordOrder);  if(old.every((w,i)=>w===fwWordOrder[i])) old.reverse(); fwWordOrder=old; fwRender(); }
     function fwToggleWord(i) { const w=fwWordOrder[i]; if(fwSolved.some(g => g.tiles.includes(w))||fwChecking||fwFinished)return; fwSelectedWords=fwSelectedWords.includes(w)?fwSelectedWords.filter(x=>x!==w):fwSelectedWords.length<4?[...fwSelectedWords,w]:fwSelectedWords; fwRender(); }
     function fwChooseLinker(i) { const l=fwLinkerOrder[i]; if(fwSolved.some(g => g.linker === l)||fwChecking||fwFinished)return; fwSelectedLinker=l; fwRender(); }
+    async function fwUseLifeline() {
+      if (fwChecking || !fwCanUseLifeline()) return;
+      if (fwApplyLifeline(fwSavedLifeline())) {
+        fwRender();
+        return;
+      }
+      fwChecking = true;
+      fwRender();
+      const msg = document.getElementById('fwMessage');
+      msg.style.color = 'var(--gold)';
+      msg.textContent = 'Choosing two decoys…';
+      try {
+        const response = await fetch('/api/fourward/lifeline', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({date:fw.date})
+        });
+        if (response.status === 404) {
+          msg.textContent = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+            ? 'The local server is missing the Lifeline update. Restart the server and refresh this page.'
+            : 'This server does not have the Lifeline update yet. Your life is safe.';
+          return;
+        }
+        if (response.status === 400) {
+          msg.textContent = 'This puzzle is no longer available. Refresh to load today’s puzzle.';
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        const previousOrder = fwLinkerOrder;
+        if (!fwApplyLifeline(fwSavedLifeline()) && !fwApplyLifeline(data.removed)) {
+          msg.textContent = 'The puzzle has changed. Refresh the page to update your linkers.';
+          return;
+        }
+        const removed = fwRemoved;
+        try { localStorage.setItem(fwLifelineKey(), JSON.stringify(removed)); }
+        catch { /* Without storage the draw lasts for the current page. */ }
+        msg.textContent = '🛟 Removed two decoys. You still have one life.';
+        if (window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) {
+          const buttons = document.getElementById('fwLinkers').children;
+          for (const link of removed) buttons[previousOrder.indexOf(link)]?.classList.add('removing');
+          await new Promise(resolve => setTimeout(resolve, 350));
+        }
+      } catch {
+        msg.textContent = 'Could not load your lifeline. Try again or refresh the puzzle.';
+      } finally {
+        fwChecking = false;
+        fwRender();
+      }
+    }
     async function fwSubmit() {
       if (fwFinished || fwChecking || !fwSelectedLinker || fwSelectedWords.length !== 4) return;
       const msg = document.getElementById('fwMessage');
@@ -1004,8 +1133,10 @@
         board.classList.add('wrong-animate');
         setTimeout(() => board.classList.remove('wrong-animate'), 400);
         fwFinished = --fwLives === 0;
+        if (fwCanUseLifeline()) fwApplyLifeline(fwSavedLifeline());
         msg.style.color = 'var(--danger)';
-        msg.textContent = fwLives ? 'Not quite. One life lost.' : 'Game over.';
+        msg.textContent = fwCanUseLifeline() ? 'One life left. You can use the 🛟 Lifeline above the linkers.'
+          : fwLives ? 'Not quite. One life lost.' : 'Game over.';
       }
       fwRender();
       if (!fwLives) await fwRevealAnswers();
@@ -1025,9 +1156,16 @@
       try { const data=await fetch('/api/fourward/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date})}).then(r=>r.json()); if (!data.solutions) throw new Error(); fw.revealedSolutions=data.solutions; box.innerHTML='<h2>Game over</h2><p>Groups you missed are shown in red.</p>'; fwRender(); } catch { box.innerHTML+='<p>Could not load the answer key.</p>'; }
       fwSaveDaily();
     }
-    async function fwShare(){const n=fwSolved.length;const text=`FourWard ${fw.date}
-${fwFinished&&n===4?'Solved':'Groups'}: ${n}/4 · ${'❤️'.repeat(fwLives)}${'🖤'.repeat(3-fwLives)}
-${location.origin}/?game=fourward`;try{await navigator.clipboard.writeText(text);alert('Spoiler-free result copied!');}catch{prompt('Copy your result:',text);}}
+    async function fwShare() {
+      if (fwChecking) return;
+      const n = fwSolved.length;
+      const text = [`FourWard #${fw.id.slice(3)}`, '🟩'.repeat(n) + '⬛'.repeat(4 - n),
+        fwHearts(), location.origin + '/?game=fourward'].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('Spoiler-free result copied!');
+      } catch { prompt('Copy your result:', text); }
+    }
     initFourward();
 
     socket.on('connect', () => {

@@ -6,7 +6,8 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "preview:fourward": "node server.js --fourward-preview"
   },
   "dependencies": {
     "express": "^4.19.2",
