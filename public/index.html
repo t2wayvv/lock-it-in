@@ -1506,7 +1506,7 @@
           document.getElementById('wolfPlayerPicker').classList.toggle('hidden', !isPlayerPrompt);
           document.getElementById('wolfTextWrap').classList.toggle('hidden', isPlayerPrompt);
           if (isPlayerPrompt) {
-            const choices = players.filter(p => p.connected !== false && p.id !== myToken);
+            const choices = players.filter(p => p.connected !== false);
             document.getElementById('wolfPlayerPicker').innerHTML = choices.map(p =>
               `<button type="button" class="player-pick-btn ${selectedWolfPlayer === p.name ? 'selected' : ''}" onclick="selectedWolfPlayer='${p.name.replace(/'/g, "\\'")}'; socket.emit('submitLoneWolfAnswer', { answer: selectedWolfPlayer, lock: false });">${p.name}</button>`
             ).join('');
