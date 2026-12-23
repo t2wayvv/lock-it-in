@@ -212,6 +212,20 @@
     .rules-box { background:#151515; border-color:#303030; border-radius:6px; }
     .timer { color:#eee; }
     .timer.urgent { color:#ff4d56; }
+    #lockPlaySection.locked::after {
+      content:""; position:fixed; inset:0; z-index:20; pointer-events:none;
+      box-shadow:inset 0 0 0 3px #ff3947, inset 0 0 36px #ef102b66;
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      #lockPlaySection.locked::after {
+        background:rgba(235,12,35,.14);
+        animation:lockPulse 1.2s ease-in-out infinite;
+      }
+      @keyframes lockPulse {
+        0%, 100% { opacity:.25; }
+        50% { opacity:1; }
+      }
+    }
     .big-letter { color:var(--accent); }
     button.secondary { background:#303030; color:#f4f4f1; }
     :root[data-theme="light"] .badge-chip { background:var(--surface-alt); border-color:var(--border); color:var(--text); }
@@ -1180,6 +1194,7 @@
     });
 
     socket.on('disconnect', () => {
+      document.getElementById('lockPlaySection').classList.remove('locked');
       if (joined) setConnectionBadge('Reconnecting…', true);
     });
 
@@ -1297,7 +1312,8 @@
     }
 
     socket.on('countdownTick', ({ count }) => { playTone(660, 0.08); document.getElementById('countdownNum').innerText = count; });
-    socket.on('timerTick', ({ timeLeft }) => {
+    socket.on('timerTick', ({ timeLeft, stopCalled }) => {
+      if (stopCalled) updateLockPulse(timeLeft);
       const el = document.getElementById('timerDisplay');
       el.innerText = `${timeLeft}s`;
       el.classList.toggle('urgent', timeLeft <= 5 && timeLeft > 0);
@@ -1306,9 +1322,24 @@
     socket.on('stopTriggered', ({ stopperName, timeLeft }) => {
       playTone(420, 0.2, 'sawtooth');
       document.getElementById('timerDisplay').innerText = `${timeLeft}s`;
-      const btn = document.getElementById('callStopBtn');
-      btn.disabled = true; btn.innerText = `${stopperName} locked it in!`;
+      setLockWarning(`${stopperName} locked it in!`, timeLeft);
     });
+
+    function updateLockPulse(timeLeft) {
+      // Adjust playback without restarting the current pulse on each tick.
+      const section = document.getElementById('lockPlaySection');
+      const pulse = section.getAnimations?.({ subtree:true }).find(a => a.animationName === 'lockPulse');
+      const progress = Math.max(0, Math.min(1, (6 - timeLeft) / 5));
+      pulse?.updatePlaybackRate?.(1 + 1.4 * progress);
+    }
+
+    function setLockWarning(message, timeLeft) {
+      document.getElementById('lockPlaySection').classList.toggle('locked', !!message);
+      if (message) updateLockPulse(timeLeft);
+      const btn = document.getElementById('callStopBtn');
+      btn.disabled = !!message;
+      btn.innerText = message || 'LOCK IT IN! (8s WARNING)';
+    }
 
     function livesBadge(p) {
       if (!state || state.gameType !== 'lone-wolf' || state.lwMode !== 'knockout') return '';
@@ -1444,6 +1475,8 @@
         document.getElementById('countdownNum').innerText = state.countdownLeft;
       }
 
+      const locked = state.phase === 'PLAYING' && state.gameType === 'lock-it-in' && state.stopCalled;
+      setLockWarning(locked ? state.stoppedBy : null, state.timeLeft);
       if (state.phase === 'PLAYING') {
         document.getElementById('playView').classList.remove('hidden');
         document.getElementById('timerDisplay').innerText = `${state.timeLeft}s`;
@@ -1453,8 +1486,6 @@
 
         if (!isWolf && prevPhase !== 'PLAYING') {
           document.getElementById('letterDisplay').innerText = state.currentLetter;
-          document.getElementById('callStopBtn').disabled = false;
-          document.getElementById('callStopBtn').innerText = 'LOCK IT IN! (8s WARNING)';
           document.getElementById('answerInputs').innerHTML = state.categories.map((cat, idx) =>
             `<div style="margin-bottom:10px;"><label>${cat}</label><input id="ans_${idx}" placeholder="${state.currentLetter}..." oninput="socket.emit('syncAnswers', getCurrentAnswers())" autocomplete="off" /></div>`
           ).join('');
