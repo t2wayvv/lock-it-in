@@ -1,3 +1,4 @@
+const lockResults = require('./lock-results');
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -208,6 +209,7 @@ function createRoom(code, gameType = 'lock-it-in') {
     vetoedKeys: {},
     stoppedBy: null,
     streakCallout: '',
+    lockResults: null,
     lwMode: 'knockout',
     lwStartingLives: 3,
     lwRoundTime: 6,
@@ -223,6 +225,8 @@ function createRoom(code, gameType = 'lock-it-in') {
     lwEliminatedThisRound: [],
     lwWinnerId: null,
     lwSuddenDeath: false,
+    revealTimeout: null,
+    lwReveal: null,
     timerInterval: null,
     countdownInterval: null,
     cleanupTimeout: null
@@ -233,6 +237,9 @@ function createRoom(code, gameType = 'lock-it-in') {
 }
 
 function clearRoomIntervals(room) {
+  clearTimeout(room.revealTimeout);
+  room.revealTimeout = null;
+  room.lwReveal = null;
   clearInterval(room.timerInterval);
   clearInterval(room.countdownInterval);
   room.timerInterval = null;
@@ -271,8 +278,20 @@ function normalizeAnswer(raw) {
     .trim();
 }
 
+function isKnockout(room) {
+  return room.gameType === 'lone-wolf' && room.lwMode === 'knockout';
+}
+
+function isContender(room, player) {
+  return player.connected !== false && !(isKnockout(room) && (player.spectator || player.eliminated));
+}
+
+function activeContenders(room) {
+  return Object.values(room.players).filter(p => isContender(room, p));
+}
+
 function serializeRoomState(room) {
-  const activePlayers = Object.values(room.players).filter(p => p.connected !== false);
+  const activePlayers = activeContenders(room);
   const lockedCount = activePlayers.filter(p => !!room.lwLocked[p.id]).length;
   const hostPlayer = room.hostId ? room.players[room.hostId] : null;
 
@@ -300,6 +319,9 @@ function serializeRoomState(room) {
     vetoedKeys: room.vetoedKeys,
     stoppedBy: room.stoppedBy,
     streakCallout: room.streakCallout,
+    lockResults: room.lockResults && {
+      ...room.lockResults, elapsed: Math.max(0, Date.now() - room.lockResults.startedAt)
+    },
     lwMode: room.lwMode,
     lwStartingLives: room.lwStartingLives,
     lwRoundTime: room.lwRoundTime,
@@ -314,6 +336,9 @@ function serializeRoomState(room) {
     lwRejected: room.lwRejected,
     lwEliminatedThisRound: room.lwEliminatedThisRound,
     lwWinnerId: room.lwWinnerId,
+    lwReveal: room.lwReveal && {
+      ...room.lwReveal, elapsed: Math.max(0, Date.now() - room.lwReveal.startedAt)
+    },
     lwSuddenDeath: room.lwSuddenDeath
   };
 }
@@ -331,7 +356,8 @@ function findPlayerInRoom(room, socketId) {
 
 function getVetoThreshold(room) {
   // One vote per two players, rounded down, with a minimum of one and a cap of four.
-  return Math.max(1, Math.min(4, Math.floor(Object.keys(room.players).length / 2)));
+  const count = isKnockout(room) ? activeContenders(room).length : Object.keys(room.players).length;
+  return Math.max(1, Math.min(4, Math.floor(count / 2)));
 }
 
 function ensureHost(room, socket, roomCode) {
@@ -353,13 +379,19 @@ function ensureHost(room, socket, roomCode) {
 }
 
 function resetPlayersForNewMatch(room) {
+  room.lastLockCelebration = null;
   room.lwWinnerId = null;
+  room.lwEliminatedThisRound = [];
   room.streakCallout = '';
+  room.lockResults = null;
   Object.values(room.players).forEach(p => {
     p.score = 0;
     p.streak = 0;
     p.lives = room.lwStartingLives;
     p.eliminated = false;
+    p.eliminatedRound = null;
+    p.lostLifeRound = null;
+    p.spectator = false;
     p.answers = {};
   });
 }
@@ -370,6 +402,7 @@ function launchCountdown(room) {
   room.stopCalled = false;
   room.stoppedBy = null;
   room.streakCallout = '';
+  room.lockResults = null;
 
   clearRoomIntervals(room);
   broadcastRoomState(room);
@@ -453,9 +486,7 @@ function endLoneWolfRound(room) {
   room.lwGroups = {};
   room.lwRejected = {};
 
-  const contenders = Object.values(room.players).filter(
-    p => p.connected !== false && !(room.lwMode === 'knockout' && p.eliminated)
-  );
+  const contenders = activeContenders(room);
 
   contenders.forEach(p => {
     const raw = String(room.lwAnswers[p.id] || '').trim();
@@ -516,6 +547,9 @@ function calculateLockItInScores(room) {
     player.streak = roundGotUnique[token] ? (player.streak || 0) + 1 : 0;
   });
 
+  room.lockResults = lockResults(room, roundEarned);
+  room.lastLockCelebration = room.lockResults.special;
+
   // Draw once per scored round so every player sees the same names.
   const eligible = Object.values(room.players).filter(p => p.streak >= 2);
   const featured = shuffleArray(eligible).slice(0, 3);
@@ -524,10 +558,40 @@ function calculateLockItInScores(room) {
     : '';
 }
 
+// Freeze the outcome at scoring time. Connections can change during the reveal.
+function revealKnockoutRound(room, contenders, nextPhase) {
+  const losses = contenders.filter(p => p.lostLifeRound === room.currentRound);
+  const remaining = contenders.filter(p => !p.eliminated).length;
+  const caught = room.lwEliminatedThisRound.length;
+  let kind;
+  if (nextPhase === 'GAMEOVER') kind = room.lwWinnerId ? 'winner' : 'empty';
+  else if (room.lwSuddenDeath) kind = 'sudden';
+  else if (caught) kind = caught === 1 ? 'caught' : 'multiple';
+  else if (!losses.length) kind = 'safe';
+  else kind = losses.length === contenders.length ? 'wipeout' : 'hit';
+
+  const duration = kind === 'winner' ? 4000 : 3000;
+  room.lwReveal = {
+    kind, duration, startedAt: Date.now(), remaining,
+    winner: room.players[room.lwWinnerId]?.name,
+    losses: losses.map(p => ({ name: p.name, out: p.eliminated }))
+  };
+  startReveal(room, duration, nextPhase);
+}
+
+function startReveal(room, duration, nextPhase) {
+  room.phase = 'REVEAL';
+  broadcastRoomState(room);
+  room.revealTimeout = setTimeout(() => {
+    room.revealTimeout = null;
+    room.lwReveal = null;
+    room.phase = nextPhase;
+    broadcastRoomState(room);
+  }, duration);
+}
+
 function calculateLoneWolfScores(room) {
-  const contenders = Object.values(room.players).filter(
-    p => p.connected !== false && !(room.lwMode === 'knockout' && p.eliminated)
-  );
+  const contenders = activeContenders(room);
   const groupCounts = {};
   const validGroups = {};
 
@@ -556,9 +620,11 @@ function calculateLoneWolfScores(room) {
         p.streak = (p.streak || 0) + 1;
       } else {
         p.streak = 0;
+        p.lostLifeRound = room.currentRound;
         p.lives = Math.max(0, (p.lives ?? room.lwStartingLives) - 1);
         if (p.lives <= 0) {
           p.eliminated = true;
+          p.eliminatedRound = room.currentRound;
           eliminatedIds.push(p.id);
         }
       }
@@ -570,17 +636,17 @@ function calculateLoneWolfScores(room) {
     // Record the survivor now so later reconnects cannot change the result.
     if (alive.length === 1 || (alive.length === 0 && eliminatedIds.length < 2)) {
       room.lwWinnerId = alive[0]?.id ?? null;
-      room.phase = 'GAMEOVER';
       room.lwSuddenDeath = false;
-      broadcastRoomState(room);
-      return;
+      return revealKnockoutRound(room, contenders, 'GAMEOVER');
     }
 
     if (alive.length === 0) {
       room.lwSuddenDeath = true;
+      room.lwEliminatedThisRound = [];
       eliminatedIds.forEach(id => {
         if (room.players[id]) {
           room.players[id].eliminated = false;
+          room.players[id].eliminatedRound = null;
           room.players[id].lives = 1;
         }
       });
@@ -588,9 +654,7 @@ function calculateLoneWolfScores(room) {
       room.lwSuddenDeath = false;
     }
 
-    room.phase = 'LEADERBOARD';
-    broadcastRoomState(room);
-    return;
+    return revealKnockoutRound(room, contenders, 'LEADERBOARD');
   }
 
   contenders.forEach(p => {
@@ -678,13 +742,15 @@ io.on('connection', (socket) => {
       room.players[playerToken].connected = true;
       if (!isReconnect && cleanName) room.players[playerToken].name = cleanName;
     } else {
+      const spectator = isKnockout(room) && room.phase !== 'LOBBY';
       room.players[playerToken] = {
+        spectator,
         id: playerToken,
         socketId: socket.id,
         name: cleanName,
         score: 0,
         streak: 0,
-        lives: room.lwStartingLives,
+        lives: spectator ? 0 : room.lwStartingLives,
         eliminated: false,
         answers: {},
         connected: true
@@ -821,7 +887,7 @@ io.on('connection', (socket) => {
     const room = rooms.get(currentRoomCode);
     if (!room || Object.keys(room.players).length === 0) return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
-    if (room.phase === 'COUNTDOWN' || room.phase === 'PLAYING' || room.phase === 'PICK_PROMPT') return;
+    if (['COUNTDOWN', 'PLAYING', 'PICK_PROMPT', 'REVEAL'].includes(room.phase)) return;
 
     const isFreshMatch = room.phase === 'LOBBY' || room.phase === 'GAMEOVER';
     if (isFreshMatch) {
@@ -873,15 +939,13 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'PLAYING' || room.gameType !== 'lone-wolf') return;
     const found = findPlayerInRoom(room, socket.id);
     if (!found) return;
-    if (room.lwMode === 'knockout' && found.player.eliminated) return;
+    if (!isContender(room, found.player)) return;
 
     room.lwAnswers[found.token] = String(answer || '').trim().slice(0, 80);
     if (lock) room.lwLocked[found.token] = true;
 
-    const activeContenders = Object.values(room.players).filter(
-      p => p.connected !== false && !(room.lwMode === 'knockout' && p.eliminated)
-    );
-    const allLocked = activeContenders.length > 0 && activeContenders.every(p => !!room.lwLocked[p.id]);
+    const contenders = activeContenders(room);
+    const allLocked = contenders.length > 0 && contenders.every(p => !!room.lwLocked[p.id]);
     if (allLocked) endLoneWolfRound(room);
     else broadcastRoomState(room);
   });
@@ -931,6 +995,7 @@ io.on('connection', (socket) => {
 
     if (!Object.hasOwn(room.players, targetId)) return;
     const loneWolf = room.gameType === 'lone-wolf';
+    if (isKnockout(room) && (!isContender(room, found.player) || !isContender(room, room.players[targetId]))) return;
     if (!loneWolf && (!Number.isInteger(catIdx) || catIdx < 0 || catIdx >= room.categories.length)) return;
 
     const key = loneWolf ? targetId : `${targetId}_${catIdx}`;
@@ -974,13 +1039,11 @@ io.on('connection', (socket) => {
     if (room.gameType === 'lone-wolf') return calculateLoneWolfScores(room);
 
     calculateLockItInScores(room);
-    if (room.currentRound >= room.totalRounds) {
-      room.phase = 'GAMEOVER';
-      broadcastRoomState(room);
-    } else {
-      room.phase = 'LEADERBOARD';
-      broadcastRoomState(room);
-    }
+    const nextPhase = room.currentRound >= room.totalRounds ? 'GAMEOVER' : 'LEADERBOARD';
+    const { duration } = room.lockResults;
+    if (duration) return startReveal(room, duration, nextPhase);
+    room.phase = nextPhase;
+    broadcastRoomState(room);
   });
 
   socket.on('backToLobby', () => {
@@ -1000,7 +1063,7 @@ io.on('connection', (socket) => {
   socket.on('resetScores', () => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (!room) return;
+    if (!room || room.phase === 'REVEAL' || (isKnockout(room) && room.phase !== 'LOBBY')) return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
 
     resetPlayersForNewMatch(room);

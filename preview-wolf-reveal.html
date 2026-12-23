@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lone Wolf · Round Reveal Preview</title>
+  <link rel="stylesheet" href="public/wolf-reveal.css">
+  <style>
+    * { box-sizing:border-box; font-family:system-ui,sans-serif; }
+    body { background:#080c19; color:white; margin:0; }
+    main { max-width:540px; margin:auto; padding:8vh 20px; }
+    h1 { margin-bottom:0; }
+    p { color:#b6c3e0; line-height:1.55; }
+    button { width:100%; display:flex; justify-content:space-between; color:inherit; font-size:16px;
+      border-radius:12px; padding:14px; margin-bottom:8px; background:#151e37; border:1px solid #303d5c; }
+    button:hover,button:focus { border-color:#ffdf89; cursor:pointer; }
+    small { color:#ffdf89; }
+  </style>
+</head>
+<body>
+  <main>
+    <small>LONE WOLF / LOCAL PREVIEW</small>
+    <h1>Round reveals</h1>
+    <p>Pick a scene to watch it at game speed. This page uses sample players and stays separate from live rooms.</p>
+    <div id="scenes"></div>
+    <label><input id="sound" type="checkbox" checked> Sound on</label>
+  </main>
+  <dialog id="wolfReveal" aria-labelledby="wrTitle" aria-describedby="wrDetail wrLosses wrCount"></dialog>
+  <script src="public/wolf-reveal.js"></script>
+  <script>
+    let audio;
+    function playTone(hz, seconds, type, delay) {
+      if (!document.getElementById('sound').checked) return;
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      const tone = audio.createOscillator(), volume = audio.createGain();
+      const start = audio.currentTime + delay;
+      tone.type = type;
+      tone.frequency.value = hz;
+      volume.gain.setValueAtTime(.12, start);
+      volume.gain.exponentialRampToValueAtTime(.001, start + seconds);
+      tone.connect(volume).connect(audio.destination);
+      tone.start(start);
+      tone.stop(start + seconds);
+    }
+    const names = ['Alex', 'Sarah', 'James', 'Tumi', 'Avery', 'Noah', 'Amara', 'Jules'];
+    const samples = [
+      ['safe', 'Everyone survives', 3, 4, 0, 0],
+      ['hit', 'Hearts lost', 3, 5, 2, 0],
+      ['wipeout', 'Blood moon', 3, 8, 8, 0],
+      ['caught', 'One wolf caught', 3, 3, 2, 1],
+      ['multiple', 'Multiple eliminations', 3, 3, 3, 3],
+      ['sudden', 'Sudden death', 3, 2, 2, 0],
+      ['winner', 'The last wolf standing', 4, 1, 2, 2],
+      ['empty', 'No survivors', 3, 0, 1, 1]
+    ];
+    for (const [kind,label,seconds,remaining,count,out] of samples) {
+      const button = document.createElement('button');
+      button.innerHTML = `${label}<small>${seconds}s ▸</small>`;
+      button.onclick = () => {
+        const duration = seconds * 1000;
+        const losses = names.slice(0,count).map((name,i) => ({name, out:i < out}));
+        setTimeout(wolfReveal.close, duration);
+        wolfReveal.show({ phase:'REVEAL', currentRound:4, lwReveal:{
+          kind, remaining, losses, winner:'Tumi', duration, startedAt:Date.now(), elapsed:0
+        }});
+      };
+      document.getElementById('scenes').append(button);
+    }
+  </script>
+</body>
+</html>

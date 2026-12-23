@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lock It In · Standings preview</title>
+  <link rel="stylesheet" href="public/lock-show.css">
+  <style>
+    * { box-sizing:border-box; font-family:system-ui,sans-serif; }
+    body { --text:#eee; --gold:#ffd069; --accent:#ff4952; --muted:#bbb; --surface-alt:#141414; --border:#343434; --pill:#292929;
+      margin:0; color:var(--text); background:#080808; }
+    main { width:min(600px,96%); margin:4vh auto; padding:14px; }
+    h1 { margin-top:0; }
+    nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    button,.rules-box { color:inherit; border:1px solid var(--border); padding:10px; border-radius:8px; background:#181818; }
+    button { cursor:pointer; font-weight:650; }
+    button:hover,button:focus { border-color:var(--gold); }
+    .hint { font-size:13px; margin:4px 0 10px; color:var(--muted); }
+    .rules-box,#gameOverView { text-align:center; }
+    #boardPodiumRow,#podiumRow { display:grid; gap:8px; margin:12px 0; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lock It In</h1>
+    <nav></nav>
+    <label><input id="sound" type="checkbox" checked> Sound on</label>
+    <div id="boardView" class="hidden">
+      <h2>Standings</h2><div id="boardPodiumRow"></div><div class="hint" id="boardStreaks"></div><div id="scoreList"></div>
+      <div id="boardLetterPickWrap" hidden></div><button hidden id="nextRoundBtn"></button>
+    </div>
+    <div id="gameOverView" class="hidden">
+      <h2 id="winnerName"></h2><div id="winnerScore"></div><div id="podiumRow"></div>
+      <div class="hint" id="finalStreaks"></div><div id="finalScoreList"></div>
+    </div>
+  </main>
+  <dialog id="lockShow" aria-labelledby="lsTitle" aria-describedby="lsNames lsDetail"></dialog>
+  <script src="public/lock-show.js"></script>
+  <script>
+    function syncHostLetterSelect() {}
+    let audio;
+    function playTone(hz, seconds, type, delay=0) {
+      if (!document.getElementById('sound').checked) return;
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      const tone = audio.createOscillator(), volume = audio.createGain();
+      const start = audio.currentTime + delay;
+      tone.type = type || 'sine';
+      tone.frequency.value = hz;
+      volume.gain.setValueAtTime(.12, start);
+      volume.gain.exponentialRampToValueAtTime(.001, start + seconds);
+      tone.connect(volume).connect(audio.destination);
+      tone.start(start);
+      tone.stop(start + seconds);
+    }
+    const samples = [
+      ['Standings',null,'',[20,5,30,10]],
+      ['On fire','fire','3 rounds in a row',[10,20,40,5]],
+      ['Flawless','flawless','A unique answer in every category',[15,5,50,10]],
+      ['Comeback','comeback','Up 3 places',[5,10,5,45]],
+      ['New leader','leader','130 points',[5,10,40,5]],
+      ['Tie','tie','Tied for first · 120 points',[10,5,30,5]],
+      ['Blank','blank','No points this round',[0,0,0,0]],
+      ['Champion','champion','130 points',[5,10,40,10]]
+    ];
+    for (const [label,kind,detail,gains] of samples) {
+      const button = document.createElement('button');
+      button.textContent = label;
+      document.querySelector('nav').append(button);
+      button.onclick = () => {
+        lockShow.close();
+        const final = kind === 'champion';
+        const rows = ['Sarah','James','Tumi','Alex'].map((name,i) => ({
+          name,id:name,before:110-i*10,earned:gains[i],score:110-i*10+gains[i],oldIndex:i,oldRank:i+1,
+          streak:kind === 'fire' && i === 2 ? 3 : 0
+        })).sort((a,b)=>b.score-a.score);
+        for (const p of rows) {
+          p.rank = rows.findIndex(q=>q.score===p.score)+1;
+          p.change = p.oldRank-p.rank;
+        }
+        const climb = Math.max(...rows.map(p=>p.change));
+        for (const p of rows) p.rocket = climb > 0 && p.change === climb;
+        const names = kind === 'blank' ? [] : rows.filter(p=>p.rank===1).map(p=>p.name);
+        const duration = kind ? (final ? 4000 : 3000) : 0;
+        const result = {rows,startedAt:Date.now(),elapsed:0,duration,special:{kind,names,detail}};
+        const render = phase => lockShow.show({currentRound:3,phase,lockResults:result},'Tumi');
+        const board = () => {
+          document.getElementById('boardView').classList.add('hidden');
+          document.getElementById('gameOverView').classList.add('hidden');
+          result.elapsed = duration;
+          render(final?'GAMEOVER':'LEADERBOARD');
+        };
+        if (kind) { render('REVEAL'); setTimeout(board,duration); }
+        else board();
+      };
+    }
+  </script>
+</body>
+</html>

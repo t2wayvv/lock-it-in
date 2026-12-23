@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lock It In Arcade</title>
+  <link rel="stylesheet" href="/wolf-reveal.css">
+  <link rel="stylesheet" href="/lock-show.css">
   <script>
     (function () {
       if (localStorage.getItem('lockItIn_theme') === 'light') {
@@ -118,6 +120,25 @@
     .cat-row input { flex: 1; }
     .cat-row button { width: auto; margin-top: 6px; padding: 12px 14px; }
     .vote-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    #wolfSpectator { margin-bottom:12px; text-align:center; }
+    .wolf-heading { font-size:14px; margin:16px 0 8px; }
+    .wolf-row > span { min-width:0; overflow-wrap:anywhere; }
+    .wolf-row strong { white-space:nowrap; }
+    .wolf-row.out { color:var(--muted); border-style:dashed; }
+    .wolf-you { font-size:12px; background:var(--pill); border-radius:4px; padding:2px 5px; }
+    .wolf-loss { display:block; font-size:12px; margin-top:4px; font-weight:600; }
+    .wolf-lives { display:inline-block; position:relative; white-space:nowrap; }
+    @media (prefers-reduced-motion:no-preference) {
+      .wolf-lives.losing { padding-right:1.4em; }
+      .wolf-lives.losing::after { content:"💔"; position:absolute; right:0; animation:loseHeart 1.45s ease-out both; }
+      @keyframes loseHeart {
+        0%, 15% { content:"❤️"; opacity:1; transform:scale(1); }
+        16%, 100% { content:"💔"; }
+        28% { opacity:1; transform:scale(1.3) rotate(-10deg); }
+        55% { opacity:1; transform:scale(1); }
+        100% { opacity:0; transform:translateY(12px) rotate(15deg) scale(.7); }
+      }
+    }
     .vote-item.rejected { opacity: 0.6; border-color: var(--danger); }
     .vote-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .vote-btn, .dup-select { width: auto; margin: 0; padding: 6px 8px; font-size: 12px; }
@@ -277,6 +298,7 @@
             <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
             <li>Each unique, accepted answer earns <strong>10 points</strong>.</li>
             <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. The last wolf with lives wins. If the last wolves go out together, they get one life each for sudden death.</li>
+            <li>Out of lives or joining Knockout mid-game? Watch the rest of the match and play in the next one.</li>
             <li><strong>Points Race:</strong> Highest score after the chosen number of rounds wins. Tied leaders share the win.</li>
           </ul>
         </div>
@@ -409,6 +431,7 @@
     </div>
 
     <div id="gameScreen" class="hidden" data-is-host="false">
+      <div id="wolfSpectator" class="rules-box hidden" role="status"></div>
       <div id="lobbyView" class="card hidden">
         <div class="room-box">
           <div>
@@ -553,9 +576,11 @@
           <div id="wolfTrapNotice" class="trap-banner hidden">⚠️ TRAP PROMPT: If everyone collides, nobody gets saved!</div>
           <h2 id="wolfPromptText" style="text-align:center;">Prompt</h2>
           <div id="wolfLockCounter" class="hint" style="text-align:center; font-weight:700;">0 / 0 locked in</div>
-          <div id="wolfPlayerPicker" class="player-pick-grid hidden"></div>
-          <div id="wolfTextWrap"><input id="wolfAnswerInput" maxlength="80" placeholder="Type unique answer fast..." autocomplete="off" /></div>
-          <button id="wolfLockBtn" onclick="lockLoneWolfAnswer()">Lock In Answer</button>
+          <div id="wolfAnswerControls">
+            <div id="wolfPlayerPicker" class="player-pick-grid hidden"></div>
+            <div id="wolfTextWrap"><input id="wolfAnswerInput" maxlength="80" placeholder="Type unique answer fast..." autocomplete="off" /></div>
+            <button id="wolfLockBtn" onclick="lockLoneWolfAnswer()">Lock In Answer</button>
+          </div>
         </div>
       </div>
 
@@ -593,6 +618,10 @@
     </div>
   </div>
 
+  <dialog id="wolfReveal" aria-labelledby="wrTitle" aria-describedby="wrDetail wrLosses wrCount"></dialog>
+  <dialog id="lockShow" aria-labelledby="lsTitle" aria-describedby="lsNames lsDetail"></dialog>
+  <script src="/lock-show.js"></script>
+  <script src="/wolf-reveal.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
@@ -1194,6 +1223,8 @@
     });
 
     socket.on('disconnect', () => {
+      wolfReveal.close();
+      lockShow.close();
       document.getElementById('lockPlaySection').classList.remove('locked');
       if (joined) setConnectionBadge('Reconnecting…', true);
     });
@@ -1203,6 +1234,8 @@
     });
 
     socket.on('roomExpired', ({ roomCode, message }) => {
+      wolfReveal.close();
+      lockShow.close();
       joined = false;
       state = null;
       activeRoomCode = '';
@@ -1351,6 +1384,7 @@
         if (isLoneWolf && state.lwMode === 'knockout') {
           return Number(b.id === state.lwWinnerId) - Number(a.id === state.lwWinnerId)
             || Number(a.eliminated) - Number(b.eliminated)
+            || (b.eliminatedRound || 0) - (a.eliminatedRound || 0)
             || b.lives - a.lives
             || b.score - a.score;
         }
@@ -1362,6 +1396,37 @@
         if (!index || compare(player, sorted[index - 1]) !== 0) rank = index + 1;
         return { ...player, rank, listRank: isLoneWolf ? rank : index + 1 };
       });
+    }
+
+    function renderStandings(sorted, myToken, votingPlayers) {
+      const knockout = state.gameType === 'lone-wolf' && state.lwMode === 'knockout';
+      let outHeading = false;
+      return sorted.map(p => {
+        const name = document.createElement('span');
+        name.textContent = p.name;
+        const streak = p.streak >= 2 ? ` 🔥${p.streak}` : '';
+        const score = `<strong>${p.score} pts</strong>`;
+        if (!knockout) return `<div class="vote-item"><span>#${p.listRank} ${name.innerHTML}${streak}</span>${score}</div>`;
+
+        let heading = '';
+        if (p.eliminated && !outHeading) {
+          heading = 'Eliminated';
+          outHeading = true;
+        } else if (p === sorted[0]) {
+          heading = state.phase === 'GAMEOVER' ? 'Final standings' : 'Still in';
+        }
+        const lost = p.lostLifeRound === state.currentRound || votingPlayers?.[p.id]?.lives > p.lives;
+        const note = p.eliminatedRound === state.currentRound ? 'Eliminated this round'
+          : lost && state.lwSuddenDeath ? 'Sudden death · 1 life restored' : lost ? '−1 life' : '';
+        const you = p.id === myToken ? ' <span class="wolf-you">You</span>' : '';
+        return `${heading ? `<h3 class="wolf-heading">${heading}</h3>` : ''}
+          <div class="vote-item wolf-row${p.eliminated ? ' out' : ''}">
+            <span>#${p.listRank} ${name.innerHTML}${you}
+              <span class="wolf-lives${lost && votingPlayers ? ' losing' : ''}">${livesBadge(p)}</span>${streak}
+              ${note ? `<span class="wolf-loss">${note}</span>` : ''}
+            </span>${score}
+          </div>`;
+      }).join('');
     }
 
     function renderPodium(sortedPlayers) {
@@ -1376,7 +1441,8 @@
       }).join('');
     }
     socket.on('stateUpdate', (newState) => {
-      const prevPhase = state ? state.phase : null;
+      const previous = state;
+      const prevPhase = previous?.phase;
       state = newState;
       if (!joined) return;
 
@@ -1384,6 +1450,16 @@
       const myToken = getRoomToken(activeRoomCode);
       const isHost = !!(state.hostId && state.hostId === myToken);
       const players = Object.values(state.players);
+
+      const knockout = state.gameType === 'lone-wolf' && state.lwMode === 'knockout';
+      const me = state.players[myToken];
+      const watching = knockout && !!(me?.spectator || me?.eliminated);
+      const contenders = players.filter(p => p.connected !== false && !(knockout && (p.spectator || p.eliminated)));
+      const notice = document.getElementById('wolfSpectator');
+      notice.classList.toggle('hidden', !watching);
+      notice.textContent = !watching ? '' : me.eliminated
+        ? "💀 You're out. You're spectating until the next game."
+        : "👀 You're spectating. You'll join automatically next game.";
 
       const gameScreen = document.getElementById('gameScreen');
       gameScreen.setAttribute('data-is-host', isHost ? 'true' : 'false');
@@ -1398,6 +1474,10 @@
       ['lobbyView', 'pickPromptView', 'countdownView', 'playView', 'voteView', 'boardView', 'gameOverView'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
+
+      wolfReveal.show(state);
+      lockShow.show(state, myToken);
+      if (state.phase === 'REVEAL' || state.lockResults) return;
 
       if (state.phase === 'LOBBY') {
         document.getElementById('lobbyView').classList.remove('hidden');
@@ -1502,12 +1582,13 @@
           document.getElementById('wolfTrapNotice').classList.toggle('hidden', !state.lwTrapPrompt);
           document.getElementById('wolfLockCounter').innerText = `${state.lwLockedCount} / ${state.lwActiveCount} locked in`;
 
+          document.getElementById('wolfAnswerControls').classList.toggle('hidden', watching);
+          if (watching) return;
           const isPlayerPrompt = state.lwPromptType === 'player';
           document.getElementById('wolfPlayerPicker').classList.toggle('hidden', !isPlayerPrompt);
           document.getElementById('wolfTextWrap').classList.toggle('hidden', isPlayerPrompt);
           if (isPlayerPrompt) {
-            const choices = players.filter(p => p.connected !== false);
-            document.getElementById('wolfPlayerPicker').innerHTML = choices.map(p =>
+            document.getElementById('wolfPlayerPicker').innerHTML = contenders.map(p =>
               `<button type="button" class="player-pick-btn ${selectedWolfPlayer === p.name ? 'selected' : ''}" onclick="selectedWolfPlayer='${p.name.replace(/'/g, "\\'")}'; socket.emit('submitLoneWolfAnswer', { answer: selectedWolfPlayer, lock: false });">${p.name}</button>`
             ).join('');
           }
@@ -1518,7 +1599,6 @@
         document.getElementById('voteView').classList.remove('hidden');
         if (state.gameType === 'lone-wolf') {
           document.getElementById('stopBanner').innerText = `${state.lwPrompt}`;
-          const contenders = players.filter(p => p.connected !== false && !(state.lwMode === 'knockout' && p.eliminated));
           const grpCounts = {};
           contenders.forEach(p => {
             const g = state.lwGroups[p.id];
@@ -1531,7 +1611,7 @@
             const isUnique = !rej && g && grpCounts[g] === 1;
             const vetoes = (state.vetoes && state.vetoes[p.id]) ? state.vetoes[p.id] : [];
             const iVetoed = vetoes.includes(myToken);
-            const vetoBtn = (!isHost && p.id !== myToken && !rej)
+            const vetoBtn = (!watching && !isHost && p.id !== myToken && !rej)
               ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}' })">${iVetoed ? 'Vetoed' : 'Veto'} (${vetoes.length}/${state.vetoThreshold})</button>` : '';
             const hostBtn = (isHost && state.lwAnswers[p.id])
               ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>` : '';
@@ -1590,7 +1670,10 @@
 
       if (state.phase !== 'LEADERBOARD' && state.phase !== 'GAMEOVER') return;
       const isLoneWolf = state.gameType === 'lone-wolf';
-      const sorted = rankPlayers(players, isLoneWolf);
+      const sorted = rankPlayers(players.filter(p => !knockout || !p.spectator), isLoneWolf);
+      const votingPlayers = prevPhase === 'VOTING' && previous.roomCode === state.roomCode
+        && previous.currentRound === state.currentRound ? previous.players : null;
+      const standings = renderStandings(sorted, myToken, votingPlayers);
       const streaks = document.getElementById(state.phase === 'GAMEOVER' ? 'finalStreaks' : 'boardStreaks');
       streaks.textContent = isLoneWolf ? '' : state.streakCallout;
       streaks.hidden = !streaks.textContent;
@@ -1602,18 +1685,16 @@
         syncHostLetterSelect(state.allowedLetters);
         const boardPodium = document.getElementById('boardPodiumRow');
         if (boardPodium) {
-          boardPodium.style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(1, sorted.length))}, minmax(0, 1fr))`;
-          boardPodium.innerHTML = renderPodium(sorted);
+          const leaders = knockout ? sorted.filter(p => !p.eliminated) : sorted;
+          boardPodium.style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(1, leaders.length))}, minmax(0, 1fr))`;
+          boardPodium.innerHTML = renderPodium(leaders);
         }
-        document.getElementById('scoreList').innerHTML = sorted.map(p => {
-          const streakTag = (p.streak || 0) >= 2 ? ` 🔥${p.streak}` : '';
-          return `<div class="vote-item ${p.eliminated ? 'rejected' : ''}"><span>#${p.listRank} ${p.name}${livesBadge(p)}${streakTag}</span><strong>${p.score} pts</strong></div>`;
-        }).join('');
+        document.getElementById('scoreList').innerHTML = standings;
         document.getElementById('nextRoundBtn').innerText = state.gameType === 'lone-wolf' ? 'Pick Next Prompt' : 'Next Round';
       }
 
       if (state.phase === 'GAMEOVER') {
-        playTone(784, 0.25, 'triangle');
+        if (!knockout) playTone(784, 0.25, 'triangle');
         document.getElementById('gameOverView').classList.remove('hidden');
         let winners = sorted.slice(0, 1);
         if (isLoneWolf && state.lwMode === 'knockout') {
@@ -1629,10 +1710,7 @@
         const podiumEl = document.getElementById('podiumRow');
         podiumEl.style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(1, sorted.length))}, minmax(0, 1fr))`;
         podiumEl.innerHTML = renderPodium(sorted);
-        document.getElementById('finalScoreList').innerHTML = sorted.map(p => {
-          const streakTag = (p.streak || 0) >= 2 ? ` 🔥${p.streak}` : '';
-          return `<div class="vote-item"><span>#${p.listRank} ${p.name}${livesBadge(p)}${streakTag}</span><strong>${p.score} pts</strong></div>`;
-        }).join('');
+        document.getElementById('finalScoreList').innerHTML = standings;
       }
     });
   </script>

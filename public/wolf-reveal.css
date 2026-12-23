@@ -1,0 +1,54 @@
+/* The night scene keeps its own palette in both app themes. */
+body:has(#wolfReveal[open]) { overflow:hidden; }
+#wolfReveal {
+  --moon:#ff9167; --sky:#572840;
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; padding:0; border:0; color:#fff; background:#080c19;
+  background-image:radial-gradient(ellipse at 50% 34%,var(--sky),transparent 66%);
+  text-align:center; overflow:auto;
+}
+#wolfReveal::backdrop { background:#080c19; }
+#wolfReveal[data-kind=winner] { --moon:#ffdf89; --sky:#674322; }
+#wolfReveal[data-kind=safe] { --moon:#92ffdf; --sky:#10495a; }
+#wolfReveal[data-kind=sudden] { --moon:#dbbdff; --sky:#492d85; }
+#wolfReveal:is([data-kind=wipeout],[data-kind=caught],[data-kind=multiple],[data-kind=empty]) {
+  --moon:#ff5367; --sky:#671c35;
+}
+.wr-stage {
+  min-height:100%; max-width:860px; margin:auto; overflow:hidden;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding: max(16px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));
+}
+.wr-round,.wr-count { font-size:clamp(11px,1.6vh,15px); letter-spacing:.16em; font-weight:800; text-transform:uppercase; }
+.wr-round { color:var(--moon); }
+.wr-scene { display:block; width:min(125%,72vh,630px); flex:none; overflow:visible; }
+.wr-title {
+  color:var(--moon); font-size:clamp(28px,min(9.4vw,7.2vh),66px);
+  line-height:1; font-weight:1000; text-transform:uppercase; letter-spacing:-.045em;
+  text-wrap:balance; margin:0; text-shadow:0 4px #070914;
+}
+.wr-detail {
+  font-size:clamp(17px,3.2vh,30px); line-height:1.2; margin-top:10px;
+  max-width:100%; overflow-wrap:anywhere; font-weight:750;
+}
+.wr-losses { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:14px auto; width:100%; }
+.wr-losses:empty { display:none; }
+.wr-losses span {
+  background:#080a18a6; border:1px solid #ffffff30; border-radius:8px;
+  padding:5px 9px; font-size:clamp(13px,2vh,18px); font-weight:650; overflow-wrap:anywhere;
+}
+.wr-losses b { display:inline-block; position:relative; margin-right:6px; }
+.wr-losses i { position:absolute; inset:0; font-style:normal; background:#0b0d1c; border-radius:50%; }
+.wr-howl { transform-box:fill-box; transform-origin:center; }
+.wr-losses .wr-out { border-color:#ff879477; color:#ffb6bd; }
+.wr-count { color:#e0e5f6; margin-top:14px; letter-spacing:.09em; }
+.wr-track { width:min(180px,55%); height:3px; border-radius:3px; background:#ffffff24; margin-top:18px; overflow:hidden; }
+.wr-track div { height:100%; background:var(--moon); transform-origin:left; }
+.wr-crowded .wr-scene { width:min(80%,40vh,380px); }
+.wr-crowded .wr-losses span { font-size:12px; padding:3px 6px; }
+@media (max-height:490px) {
+  .wr-stage { padding:8px 12px; }
+  .wr-scene { width:48vh; }
+  .wr-detail,.wr-losses,.wr-count,.wr-track { margin-top:6px; margin-bottom:0; }
+}
+@media (prefers-reduced-motion:reduce) { .wr-track { display:none; } }
