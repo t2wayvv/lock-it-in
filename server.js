@@ -1,3 +1,4 @@
+const { prompts: wolfPrompts, categoryNames: wolfCategories } = require('./lone-wolf-prompts');
 const lockResults = require('./lock-results');
 const express = require('express');
 const http = require('http');
@@ -78,81 +79,6 @@ const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_IDLE_TTL_MS = 30 * 60 * 1000;
 const MAX_PLAYERS_PER_ROOM = 15;
 
-const LONE_WOLF_PROMPTS = [
-  // Original prompts
-  { text: 'Name your favourite person here', type: 'player', trap: false },
-  { text: 'Who in this room is most likely to be late?', type: 'player', trap: false },
-  { text: 'Who would survive a zombie apocalypse longest?', type: 'player', trap: false },
-  { text: 'Who gives the worst advice in this group?', type: 'player', trap: false },
-  { text: 'Who is most likely to accidentally text their ex?', type: 'player', trap: false },
-  { text: 'Who would win in a bar debate with zero facts?', type: 'player', trap: false },
-  { text: 'Pick a number between 1 and 6', type: 'text', trap: true },
-  { text: 'Name a primary or secondary color', type: 'text', trap: true },
-  { text: 'Name a day of the week', type: 'text', trap: true },
-  { text: 'Name a fruit', type: 'text', trap: false },
-  { text: 'Name a Nigerian street food or snack', type: 'text', trap: false },
-  { text: 'Name a European city', type: 'text', trap: false },
-  { text: 'Name a Premier League club', type: 'text', trap: false },
-  { text: 'Name a late-night takeaway', type: 'text', trap: false },
-  { text: 'Name a streaming platform', type: 'text', trap: false },
-  { text: 'Name a social media app', type: 'text', trap: false },
-  { text: 'Name a fast-food chain', type: 'text', trap: false },
-  { text: 'Name a cartoon or anime character', type: 'text', trap: false },
-
-  // Music, instruments & culture
-  { text: 'Name a musical instrument', type: 'text', trap: false },
-  { text: 'Name a pop star or solo singer', type: 'text', trap: false },
-  { text: 'Name a rock or hip-hop band', type: 'text', trap: false },
-  { text: 'Name a movie franchise', type: 'text', trap: false },
-  { text: 'Name a superhero', type: 'text', trap: false },
-  { text: 'Name a video game', type: 'text', trap: false },
-  { text: 'Name a sitcom or TV show', type: 'text', trap: false },
-
-  // Food, drink & everyday life
-  { text: 'Name a vegetable', type: 'text', trap: false },
-  { text: 'Name a pizza topping', type: 'text', trap: false },
-  { text: 'Name a coffee shop chain', type: 'text', trap: false },
-  { text: 'Name a cheese', type: 'text', trap: false },
-  { text: 'Name a type of pasta', type: 'text', trap: false },
-  { text: 'Name a cocktail or mocktail', type: 'text', trap: false },
-  { text: 'Name a breakfast food', type: 'text', trap: false },
-  { text: 'Name a chocolate bar', type: 'text', trap: false },
-  { text: 'Name a crisp/chip flavour', type: 'text', trap: false },
-
-  // Places, travel & nature
-  { text: 'Name a country in South America', type: 'text', trap: false },
-  { text: 'Name an Asian country', type: 'text', trap: false },
-  { text: 'Name a US state', type: 'text', trap: false },
-  { text: 'Name a dog breed', type: 'text', trap: false },
-  { text: 'Name a sea creature', type: 'text', trap: false },
-  { text: 'Name a bird', type: 'text', trap: false },
-  { text: 'Name a planet or moon', type: 'text', trap: false },
-  { text: 'Name a weather phenomenon', type: 'text', trap: false },
-
-  // Sports, brands & objects
-  { text: 'Name an Olympic sport', type: 'text', trap: false },
-  { text: 'Name a board or card game', type: 'text', trap: false },
-  { text: 'Name a car brand', type: 'text', trap: false },
-  { text: 'Name a shoe or sneaker brand', type: 'text', trap: false },
-  { text: 'Name a clothing brand', type: 'text', trap: false },
-  { text: 'Name something you find in a backpack', type: 'text', trap: false },
-  { text: 'Name an app on your phone home screen', type: 'text', trap: false },
-  { text: 'Name a superpower', type: 'text', trap: false },
-
-  // More room-player prompts
-  { text: 'Who would win on a trivia game show?', type: 'player', trap: false },
-  { text: 'Who takes the longest to get ready?', type: 'player', trap: false },
-  { text: 'Who is most likely to sleep through an alarm?', type: 'player', trap: false },
-  { text: 'Who orders the safest thing on a menu?', type: 'player', trap: false },
-  { text: 'Who would accidentally start a kitchen fire?', type: 'player', trap: false },
-
-  // Trap prompts (high collision risk)
-  { text: 'Name a month of the year', type: 'text', trap: true },
-  { text: 'Name a coin or bill denomination', type: 'text', trap: true },
-  { text: 'Pick a vowel (A, E, I, O, U)', type: 'text', trap: true },
-  { text: 'Name a compass direction', type: 'text', trap: true }
-];
-
 const rooms = new Map();
 
 function generateRoomCode(length = 4) {
@@ -177,12 +103,19 @@ function shuffleArray(items) {
 }
 
 function drawPromptHand(room, count = 6) {
-  let available = LONE_WOLF_PROMPTS.filter(p => !room.lwUsedPrompts.includes(p.text));
-  if (available.length < count) {
-    room.lwUsedPrompts = [];
-    available = [...LONE_WOLF_PROMPTS];
-  }
-  return shuffleArray(available).slice(0, count);
+  const pool = wolfPrompts.filter(p =>
+    !room.lwCategory || p.category === room.lwCategory || p.topic === room.lwCategory
+  );
+  const used = new Set(room.lwUsedPrompts);
+  const previous = new Set(room.lwPromptHand.map(p => p.text));
+  // Keep fresh suggestions first and fill any spare slots with marked repeats.
+  // Never offer the last prompt twice in a row.
+  const available = pool.filter(p => !used.has(p.text) || p.text !== room.lwPrompt);
+  const priority = p => 2 * Number(used.has(p.text)) + Number(previous.has(p.text));
+  return shuffleArray(available)
+    .sort((a, b) => priority(a) - priority(b))
+    .slice(0, count)
+    .map(p => ({ ...p, played: used.has(p.text) }));
 }
 
 function createRoom(code, gameType = 'lock-it-in') {
@@ -216,6 +149,7 @@ function createRoom(code, gameType = 'lock-it-in') {
     lwPrompt: 'Name your favourite person here',
     lwPromptType: 'player',
     lwTrapPrompt: false,
+    lwCategory: '',
     lwPromptHand: [],
     lwUsedPrompts: [],
     lwAnswers: {},
@@ -231,7 +165,6 @@ function createRoom(code, gameType = 'lock-it-in') {
     countdownInterval: null,
     cleanupTimeout: null
   };
-  room.lwPromptHand = drawPromptHand(room, 6);
   rooms.set(code, room);
   return room;
 }
@@ -328,6 +261,8 @@ function serializeRoomState(room) {
     lwPrompt: room.lwPrompt,
     lwPromptType: room.lwPromptType,
     lwTrapPrompt: room.lwTrapPrompt,
+    lwCategory: room.lwCategory,
+    lwCategories: room.phase === 'PICK_PROMPT' ? wolfCategories : undefined,
     lwPromptHand: room.lwPromptHand,
     lwAnswers: room.lwAnswers,
     lwLockedCount: lockedCount,
@@ -379,6 +314,8 @@ function ensureHost(room, socket, roomCode) {
 }
 
 function resetPlayersForNewMatch(room) {
+  room.lwCategory = '';
+  room.lwPromptHand = [];
   room.lastLockCelebration = null;
   room.lwWinnerId = null;
   room.lwEliminatedThisRound = [];
@@ -852,12 +789,16 @@ io.on('connection', (socket) => {
     broadcastRoomState(room);
   });
 
-  socket.on('shuffleWolfPrompts', () => {
+  socket.on('shuffleWolfPrompts', (category) => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
     if (!room || room.phase !== 'PICK_PROMPT') return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
 
+    if (category !== undefined) {
+      if (category !== '' && !wolfCategories.includes(category)) return;
+      room.lwCategory = category;
+    }
     room.lwPromptHand = drawPromptHand(room, 6);
     broadcastRoomState(room);
   });
@@ -877,7 +818,6 @@ io.on('connection', (socket) => {
     if (!room.lwUsedPrompts.includes(cleanPrompt)) {
       room.lwUsedPrompts.push(cleanPrompt);
     }
-    room.lwPromptHand = drawPromptHand(room, 6);
     room.currentLetter = '🐺';
     launchCountdown(room);
   });

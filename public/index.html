@@ -133,6 +133,9 @@
     }
     .fw-reveal { border:1px solid var(--danger); border-radius:10px; padding:12px; margin-top:12px; animation:fwPop .45s ease-out; }
     @media(max-width:420px) { .fw-grid { gap:6px; padding:12px 6px; } .fw-word { min-height:56px; padding:5px 3px; font-size:clamp(10px,3vw,12px); } .fw-word:nth-child(n+5):nth-child(-n+8), .fw-word:nth-child(n+13):nth-child(-n+16) { transform:translateX(2px); } }
+    .wolf-picker-tools { display:flex; gap:8px; align-items:stretch; margin-top:6px; }
+    .wolf-picker-tools select { flex:1; min-width:0; margin:0; }
+    .wolf-picker-tools button { width:auto; margin:0; padding:8px 12px; font-size:14px; }
     .prompt-cards { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
     .prompt-card { text-align: left; margin: 0; padding: 12px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); border-radius: 10px; }
     .prompt-card.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
@@ -587,13 +590,16 @@
       <div id="pickPromptView" class="card hidden">
         <h2 id="pickPromptTitle">Pick Round Prompt</h2>
         <div id="hostPromptControls" class="host-only">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span class="hint" style="margin:0;">Tap an inspiration prompt or write your own:</span>
-            <button type="button" class="secondary" style="width:auto; margin:0; padding:8px 12px; font-size:13px;" onclick="socket.emit('shuffleWolfPrompts')">🔀 Shuffle</button>
+          <label for="wolfCategory">Prompt category</label>
+          <div class="wolf-picker-tools">
+            <select id="wolfCategory" onchange="socket.emit('shuffleWolfPrompts', this.value)">
+              <option value="">All categories</option>
+            </select>
+            <button type="button" class="secondary" onclick="socket.emit('shuffleWolfPrompts')">🔀 Shuffle</button>
           </div>
           <div id="promptHandList" class="prompt-cards"></div>
 
-          <label style="margin-top:8px; display:block;">Custom Prompt</label>
+          <label for="customPromptInput" style="margin-top:8px; display:block;">Edit the prompt or write your own</label>
           <input id="customPromptInput" maxlength="120" placeholder="e.g. Name your favourite person here" />
 
           <div class="grid-2">
@@ -687,7 +693,7 @@
     let activeRoomCode = '';
     let createGameType = 'lock-it-in';
     let selectedWolfPlayer = '';
-    let draftPrompt = { text: '', type: 'player', trap: false };
+    let customPrompt = false;
     let lastHandKey = '';
     let muted = false;
 
@@ -999,7 +1005,7 @@
         if (fwLives <= 1) fwApplyLifeline(fwSavedLifeline());
       } catch { /* Ignore incomplete saved data. */ }
     }
-    function fwEscape(value) { const el=document.createElement('span'); el.textContent=value; return el.innerHTML; }
+    function escapeHtml(value) { const el=document.createElement('span'); el.textContent=value; return el.innerHTML; }
     function setupFourwardTutorial() {
       const dialog = document.getElementById('fwTutorial');
       const skip = document.getElementById('fwSkip');
@@ -1178,27 +1184,27 @@
           const tile = group.tiles[i];
           completed.set(tile, word);
           return [...word].map((c, j) => tile[j] === '_'
-            ? `<span class="fw-letter">${fwEscape(c)}</span>` : fwEscape(c)).join('');
+            ? `<span class="fw-letter">${escapeHtml(c)}</span>` : escapeHtml(c)).join('');
         });
         const failed = !solvedLinks.includes(group.linker);
         const direction = fwDirections[group.direction]?.label;
         return `<div class="fw-solved-group ${failed ? 'failed' : ''}">
           ${direction ? `<span class="fw-direction">${direction}</span>` : ''}
-          <div class="fw-answer"><strong>${fwEscape(group.linker)}</strong>${words.join(' · ')}</div>
+          <div class="fw-answer"><strong>${escapeHtml(group.linker)}</strong>${words.join(' · ')}</div>
         </div>`;
       }).join('');
       document.getElementById('fwWords').innerHTML = fwWordOrder.map((tile, i) => {
         const solved = completed.has(tile);
         const word = completed.get(tile) || tile;
         const label = word.includes('_') ? [...word].map(c => c === '_' ? 'blank' : c).join(' ') : word;
-        const face = fwEscape(word).replace('_', '<span class="fw-blank">_</span>');
+        const face = escapeHtml(word).replace('_', '<span class="fw-blank">_</span>');
         return `<button class="fw-word ${solved ? 'solved' : ''} ${fwSelectedWords.includes(tile) ? 'selected' : ''}"
           aria-label="${label}" aria-pressed="${fwSelectedWords.includes(tile)}"
           ${solved || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwToggleWord(${i})">${face}</button>`;
       }).join('');
       document.getElementById('fwLinkers').innerHTML = fwLinkerOrder.map((linker,i) =>
         `<button class="fw-linker ${solvedLinks.includes(linker) ? 'solved' : ''} ${fwSelectedLinker === linker ? 'selected' : ''}"
-          ${solvedLinks.includes(linker) || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwChooseLinker(${i})">${fwEscape(linker)}</button>`).join('');
+          ${solvedLinks.includes(linker) || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwChooseLinker(${i})">${escapeHtml(linker)}</button>`).join('');
       if (fwSolved.length === 4) {
         const box = document.getElementById('fwEnd');
         box.innerHTML = '<h2>FourWard complete.</h2><p>You found all four directions!</p>';
@@ -1418,20 +1424,30 @@
     function pickHandCard(idx) {
       const item = (state.lwPromptHand || [])[idx];
       if (!item) return;
-      draftPrompt = { text: item.text, type: item.type, trap: !!item.trap };
+      customPrompt = false;
       document.getElementById('customPromptInput').value = item.text;
       document.getElementById('pickPromptType').value = item.type;
       document.getElementById('pickPromptTrap').checked = !!item.trap;
       renderPromptCards();
     }
 
+    for (const id of ['customPromptInput', 'pickPromptType', 'pickPromptTrap']) {
+      document.getElementById(id).addEventListener('input', () => {
+        if (customPrompt) return;
+        customPrompt = true;
+        renderPromptCards();
+      });
+    }
+
     function renderPromptCards() {
       const hand = state?.lwPromptHand || [];
       document.getElementById('promptHandList').innerHTML = hand.map((item, idx) => {
-        const active = draftPrompt.text === item.text;
-        return `<button type="button" class="prompt-card ${active ? 'selected' : ''}" onclick="pickHandCard(${idx})">
-          <strong>${item.type === 'player' ? '👤 ' : '💬 '}${item.text}</strong>
-          <small style="display:block; color:var(--muted); margin-top:2px;">${item.type === 'player' ? 'Player pills' : 'Free text'}${item.trap ? ' • ⚠️ Trap prompt' : ''}</small>
+        const active = !customPrompt && document.getElementById('customPromptInput').value === item.text;
+        const label = item.type === 'player' ? 'Player picker'
+          : item.trap ? '⚠️ Trap · Free text' : escapeHtml(item.category || 'Free text');
+        return `<button type="button" class="prompt-card ${active ? 'selected' : ''}" aria-pressed="${active}" onclick="pickHandCard(${idx})">
+          <strong>${item.type === 'player' ? '👤 ' : '💬 '}${escapeHtml(item.text)}</strong>
+          <small style="display:block; color:var(--muted); margin-top:2px;">${label}${item.topic && item.category !== item.topic ? ' · ' + escapeHtml(item.topic) : ''}${item.played ? ' · Played' : ''}</small>
         </button>`;
       }).join('');
     }
@@ -1654,16 +1670,20 @@
         document.getElementById('pickPromptTitle').innerText = `Round ${state.currentRound} — Choose Prompt`;
         document.getElementById('waitingPromptMsg').classList.toggle('hidden', isHost);
 
-        const handKey = (state.lwPromptHand || []).map(x => x.text).join('|');
-        if (prevPhase !== 'PICK_PROMPT' || handKey !== lastHandKey) {
-          lastHandKey = handKey;
-          const first = (state.lwPromptHand || [])[0];
-          if (first && !draftPrompt.text) draftPrompt = { text: first.text, type: first.type, trap: !!first.trap };
-          document.getElementById('customPromptInput').value = draftPrompt.text || '';
-          document.getElementById('pickPromptType').value = draftPrompt.type || 'player';
-          document.getElementById('pickPromptTrap').checked = !!draftPrompt.trap;
+        const category = document.getElementById('wolfCategory');
+        const newRound = prevPhase !== 'PICK_PROMPT';
+        if (newRound) {
+          category.replaceChildren(new Option('All categories', ''),
+            ...(state.lwCategories || []).map(name => new Option(name, name)));
+          customPrompt = false;
         }
-        renderPromptCards();
+        category.value = state.lwCategory || '';
+        const handKey = JSON.stringify([category.value, ...state.lwPromptHand.map(item => item.text)]);
+        if (newRound || handKey !== lastHandKey) {
+          lastHandKey = handKey;
+          if (customPrompt) renderPromptCards();
+          else pickHandCard(0);
+        }
       }
 
       if (state.phase === 'COUNTDOWN') {
