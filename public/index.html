@@ -76,26 +76,61 @@
     .fw-grid.wrong-animate { animation:fwShake .35s ease-in-out; border-color:var(--danger); }
     @media(prefers-reduced-motion:reduce) { .fw-solved-group,.fw-word.wrong-animate,.fw-linker.wrong-animate { animation:none; } }
     .fw-solved-group strong { display:block; color:var(--accent); margin-bottom:6px; }
-    .fw-lives { font-size:24px; letter-spacing:5px; }
     #fwLifeline { color:var(--gold); border:1px solid currentColor; margin:0 0 10px; }
     @media (prefers-reduced-motion:no-preference) {
       #fwLinkers .removing { opacity:0; transition:opacity .35s ease; }
     }
-    .fw-journey { position:relative; margin:16px 8px 22px; height:88px; }
-    .fw-route { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-    .fw-route path { fill:none; stroke:var(--border); stroke-width:3; stroke-linecap:round; }
-    .fw-route path.progress { stroke:var(--accent); stroke-width:4; stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset .75s cubic-bezier(.18,.8,.25,1); }
-    .fw-stops { display:flex; justify-content:space-between; position:relative; height:100%; }
-    .fw-car { position:absolute; z-index:2; left:4%; top:58px; font-size:25px; line-height:1; transform:translate(-50%,-50%) scaleX(-1); transition:left .8s cubic-bezier(.18,.8,.25,1),top .8s cubic-bezier(.18,.8,.25,1); filter:drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
-    .fw-car.drive { animation:fwDrive .8s ease-out; }
-    @keyframes fwDrive { 25% { transform:translateX(-50%) translateY(-5px) rotate(-5deg); } 55% { transform:translateX(-50%) translateY(1px) rotate(3deg); } 100% { transform:translateX(-50%); } }
-    .fw-stop { position:absolute; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--surface-alt); border:2px solid var(--border); color:var(--muted); font-size:12px; font-weight:900; transition:all .35s; transform:translate(-50%,-50%); }
-    .fw-stop:nth-child(1){left:4%;top:58px}.fw-stop:nth-child(2){left:27%;top:18px}.fw-stop:nth-child(3){left:51%;top:62px}.fw-stop:nth-child(4){left:75%;top:18px}.fw-stop:nth-child(5){left:96%;top:58px}
-    .fw-stop.built { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); box-shadow:0 0 16px rgba(56,189,248,.45); transform:scale(1.12); }
-    .fw-stop.finish { width:38px; height:38px; margin-top:-5px; background:var(--surface); color:var(--gold); border-color:var(--gold); font-size:18px; }
-    .fw-journey.complete .fw-stop.finish { background:var(--gold); color:var(--accent-ink); }
-    .fw-journey.complete.celebrate .fw-stop.finish { animation:fwFinish .8s ease-out; }
-    @keyframes fwFinish { 45% { transform:scale(1.35) rotate(12deg); box-shadow:0 0 26px var(--gold); } }
+    .fw-progress { display:grid; grid-template-columns:1fr 34% 1fr; align-items:center; text-align:center;
+      padding:4px 0; border:1px solid var(--border); border-radius:10px; background:var(--surface-alt); font-size:14px; }
+    .fw-progress > div:first-child { border-right:1px solid var(--border); }
+    .fw-progress > div:last-child { border-left:1px solid var(--border); }
+    #fwCount { display:block; font-size:22px; }
+    #fwLives { font-size:clamp(15px,4vw,22px); line-height:1.55; }
+    #fwCompass { width:100%; max-height:120px; overflow:visible; }
+    #fwCompass text { font-size:12px; font-weight:900; text-anchor:middle; fill:currentColor; }
+    #fwCompass .needle { color:#66666e; }
+    #fwCompass .found { color:#ffda83; }
+    #fwCompass text.found { color:var(--gold); }
+    #fwCompass.complete .rim { stroke:var(--gold); }
+    #fwSolvedGroups .fw-solved-group { display:flex; align-items:center; padding:10px 6px; font-size:clamp(12px,3vw,14px); }
+    #fwSolvedGroups .fw-solved-group:not(.failed) { border-color:var(--border); background:var(--surface-alt); }
+    #fwSolvedGroups .fw-solved-group:not(.failed) strong { color:var(--text); }
+    #fwSolvedGroups strong { margin-bottom:3px; font-size:1.1em; }
+    .fw-direction { flex:0 0 25%; text-align:center; font-weight:850; text-transform:uppercase; color:var(--gold); }
+    .failed .fw-direction { color:var(--danger); }
+    .fw-answer { min-width:0; overflow-wrap:anywhere; border-left:1px solid var(--border); padding:0 8px; }
+    .fw-pool-heading { display:flex; justify-content:space-between; align-items:center; }
+    .fw-pool-heading h3 { margin:0; }
+    .fw-pool-heading button { margin:0; width:auto; padding:7px 12px; font-size:14px; }
+    #fwFlare,#fwShine { opacity:0; }
+    @media(prefers-reduced-motion:no-preference){
+      #fwStar,#fwFlare{transform-origin:60px 60px}
+      #fwStar.fwSpin{animation:fwSpin .72s cubic-bezier(.27,.65,.25,1)}
+      @keyframes fwSpin{
+        0%{transform:rotate(0deg)}
+        80%{transform:rotate(367deg)}
+        100%{transform:rotate(360deg)}
+      }
+      #fwCompass.celebrate #fwStar{animation:fwFinish 1.65s both}
+      @keyframes fwFinish{
+        0%{transform:rotate(0deg) scale(1)}
+        12%{transform:rotate(-18deg) scale(.86);animation-timing-function:cubic-bezier(.24,.62,.18,1)}
+        76%{transform:rotate(729deg) scale(1.13);filter:drop-shadow(0 0 6px #ffbd38)}
+        100%{transform:rotate(720deg) scale(1);filter:drop-shadow(0 0 0 transparent)}
+      }
+      #fwCompass.celebrate #fwFlare{animation:fwBurst .85s 1s ease-out}
+      @keyframes fwBurst{
+        0%{transform:scale(.55);opacity:0}
+        28%{opacity:1}
+        100%{transform:scale(1.22);opacity:0}
+      }
+      #fwCompass.celebrate #fwShine{animation:fwGlint .8s 1.16s ease-in-out}
+      @keyframes fwGlint{
+        0%{transform:translateX(-84px);opacity:0}
+        25%,75%{opacity:1}
+        100%{transform:translateX(84px);opacity:0}
+      }
+    }
     .fw-reveal { border:1px solid var(--danger); border-radius:10px; padding:12px; margin-top:12px; animation:fwPop .45s ease-out; }
     @media(max-width:420px) { .fw-grid { gap:6px; padding:12px 6px; } .fw-word { min-height:56px; padding:5px 3px; font-size:clamp(10px,3vw,12px); } .fw-word:nth-child(n+5):nth-child(-n+8), .fw-word:nth-child(n+13):nth-child(-n+16) { transform:translateX(2px); } }
     .prompt-cards { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
@@ -306,7 +341,8 @@
     </div>
 
     <div id="fourwardScreen" class="card hidden">
-      <div class="top-bar"><h1 style="margin:0">FourWard</h1><span id="fwBadge" class="badge-chip">Daily Puzzle</span></div>
+      <div class="top-bar"><div><h1 style="margin:0">FourWard</h1><small>Find your way.</small></div><span id="fwBadge" class="badge-chip">Daily Puzzle</span></div>
+      <div id="fwDate" class="hint"></div>
       <form id="fwPreview" hidden>
         <input type="hidden" name="game" value="fourward">
         <label for="fwPreviewDate">Preview date</label>
@@ -324,7 +360,8 @@
           <li>Four tiles hide one letter each. <strong>B_T</strong> could be BAT, BET or BIT.</li>
           <li>The missing letters can differ. All four blanks could even be in one group.</li>
           <li>Select four matching tiles and tap <strong>Lock It In</strong>.</li>
-          <li>Correct guesses reveal the group’s missing letters.</li>
+          <li>Correct guesses reveal the group’s missing letters and light up a compass point.</li>
+          <li>Each group has the same direction for everyone that day. Shared arrows show the order you solved them.</li>
           <li>You have <strong>three lives</strong>. Each new wrong guess costs one.</li>
           <li>On your last life, you can use the <strong>🛟 Lifeline</strong> once to remove two random decoys. The 🛟 appears beside your hearts when you share.</li>
         </ul>
@@ -357,12 +394,32 @@
         <button type="button" class="secondary" onclick="initFourward()">Try again</button>
       </div>
       <div id="fwGame" class="hidden">
-        <div class="room-box"><div><div class="hint" style="margin:0">Lives</div><div id="fwLives" class="fw-lives"></div></div><div id="fwDate" class="badge-chip"></div></div>
-        <div id="fwJourney" class="fw-journey" aria-label="Journey to the finish"><svg class="fw-route" viewBox="0 0 100 88" preserveAspectRatio="none" aria-hidden="true"><path d="M4 58 C13 58 16 18 27 18 S40 62 51 62 S64 18 75 18 S88 58 96 58"/><path id="fwRouteFill" class="progress" pathLength="1" d="M4 58 C13 58 16 18 27 18 S40 62 51 62 S64 18 75 18 S88 58 96 58"/></svg><span id="fwCar" class="fw-car">🏎️</span><div class="fw-stops"><span class="fw-stop">1</span><span class="fw-stop">2</span><span class="fw-stop">3</span><span class="fw-stop">4</span><span class="fw-stop finish">🏁</span></div></div>
+        <div class="fw-progress">
+          <div><strong>Lives</strong><div id="fwLives"></div></div>
+          <svg id="fwCompass" viewBox="0 0 120 120" role="img" aria-label="Compass">
+            <defs>
+             <linearGradient id="fwGoldLight">
+              <stop stop-color="#ffe082" stop-opacity="0"/>
+              <stop offset=".5" stop-color="#fffdec"/>
+              <stop offset="1" stop-color="#ffdf72" stop-opacity="0"/>
+             </linearGradient>
+             <clipPath id="fwDial"><circle cx="60" cy="60" r="44"/></clipPath>
+            </defs>
+            <circle class="rim" cx="60" cy="60" r="44" stroke="#525259" fill="#101013"/>
+            <circle cx="60" cy="60" r="41.5" stroke="#8c8c91" stroke-width="3" stroke-dasharray=".7 3.65" fill="none"/>
+            <circle id="fwFlare" cx="60" cy="60" r="43" fill="none" stroke="#ffe59e" stroke-width="8" stroke-dasharray="1.6 6.84"/>
+            <g id="fwStar"></g>
+            <g clip-path="url(#fwDial)"><g id="fwShine"><rect x="49" y="0" width="22" height="120" transform="rotate(24 60 60)" fill="url(#fwGoldLight)"/></g></g>
+            <g id="fwLabels"></g>
+            <circle cx="60" cy="60" r="3" fill="#fff2c9" stroke="#171717"/>
+          </svg>
+          <div><strong id="fwCount" aria-live="polite"></strong>Solved</div>
+        </div>
         <div id="fwSolvedGroups" class="fw-solved-groups"></div>
-        <h3 style="margin-bottom:4px">Word pool</h3>
+        <div class="fw-pool-heading"><h3>Word pool</h3>
+          <button type="button" class="secondary" onclick="fwShuffleWords()">↻ Shuffle</button>
+        </div>
         <div id="fwWords" class="fw-grid"></div>
-        <button type="button" class="secondary" style="margin:0 0 12px" onclick="fwShuffleWords()">↻ Shuffle Words</button>
         <h3>Build a group</h3>
         <button type="button" class="secondary hidden" id="fwLifeline" onclick="fwUseLifeline()">🛟 Lifeline · Remove 2 random decoys</button>
         <div id="fwLinkers" class="fw-linkers"></div>
@@ -806,6 +863,76 @@
     let fw = null, fwWordOrder = [], fwLinkerOrder = [], fwSelectedWords = [], fwSelectedLinker = '', fwSolved = [], fwGuesses = new Set(), fwLives = 3, fwFinished = false;
     let fwChecking = false;
     let fwRemoved = [];
+    const fwDirections = {
+      N: { label:'↑ North', share:'⬆️' },
+      E: { label:'→ East', share:'➡️' },
+      S: { label:'↓ South', share:'⬇️' },
+      W: { label:'← West', share:'⬅️' }
+    };
+
+    async function fwCheckGroup(linker, words) {
+      const response = await fetch('/api/fourward/check', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({date:fw.date, linker, words})
+      });
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (typeof result.correct !== 'boolean' || (result.correct && !result.solution)) throw new Error();
+      return result;
+    }
+
+    async function fwRestoreDirections() {
+      // Older saves have the answers but no bearings. Check only those saved groups.
+      await Promise.all(fwSolved.map(async group => {
+        if (Object.hasOwn(fwDirections, group.direction)) return;
+        try {
+          const result = await fwCheckGroup(group.linker, group.tiles);
+          if (result.correct) group.direction = result.solution.direction;
+        } catch { /* Keep saved progress and retry on the next visit. */ }
+      }));
+    }
+
+    function fwRenderCompass() {
+      const compass = document.getElementById('fwCompass');
+      // A word tap also calls fwRender. Keep the existing SVG while a spin is playing.
+      const key = fwSolved.map(g => g.direction || '?').join('');
+      if (compass.dataset.solved === key) return;
+      compass.dataset.solved = key;
+      const solved = new Set(fwSolved.map(g => g.direction));
+      const directions = Object.keys(fwDirections);
+      const points = directions.map((d,i) => {
+        const cls = solved.has(d) ? 'needle found' : 'needle';
+        return `<g transform="rotate(${i*90} 60 60)" class="${cls}">
+          <path fill="currentColor" d="M60 17L69 60L60 69L51 60Z"/>
+          <path fill="#000" opacity=".34" d="M60 17L69 60H60Z"/></g>`;
+      });
+      const diagonals = directions.map((_,i) =>
+        `<path transform="rotate(${i*90+45} 60 60)" fill="#47474c" d="M60 31L65 60H55Z"/>`);
+      document.getElementById('fwStar').innerHTML = diagonals.join('') + points.join('');
+      document.getElementById('fwLabels').innerHTML = directions.map((d,i) =>
+        `<text class="needle${solved.has(d) ? ' found' : ''}" x="${[60,114,60,6][i]}" y="${[12,64,117,64][i]}">${d}</text>`).join('');
+      compass.classList.toggle('complete', fwSolved.length === 4);
+      const count = document.getElementById('fwCount');
+      count.textContent = fwSolved.length + ' / 4';
+      compass.setAttribute('aria-label', 'Compass · ' + (fwSolved.map(g => fwDirections[g.direction]?.label).join(', ') || 'No directions solved'));
+    }
+
+    function fwSpinCompass() {
+      const compass = document.getElementById('fwCompass');
+      const bounds = compass.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > window.innerHeight) compass.scrollIntoView({block:'start'});
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const star = document.getElementById('fwStar');
+      star.classList.remove('fwSpin');
+      if (fwSolved.length === 4) {
+        compass.classList.add('celebrate');
+      } else {
+        // Flush the previous solve's class before starting the next spin.
+        star.getBoundingClientRect();
+        star.classList.add('fwSpin');
+      }
+    }
+
     function fwHearts() {
       return '❤️'.repeat(fwLives) + '🖤'.repeat(3 - fwLives) + (fwRemoved.length ? '🛟' : '');
     }
@@ -947,9 +1074,9 @@
             tile.innerHTML = '<span>' + answer + '</span>';
             return answer;
           });
-          solved.insertAdjacentHTML('beforeend', `<div class="fw-solved-group"><strong>${linker.textContent}</strong>${answers.join(' · ')}</div>`);
+          solved.insertAdjacentHTML('beforeend', `<div class="fw-solved-group"><strong>${index === 0 ? '← West' : '↑ North'} · ${linker.textContent}</strong>${answers.join(' · ')}</div>`);
           if (index === 1) tiles.classList.add('hidden');
-          hint.textContent = index === 0 ? 'Correct! The missing R is revealed.' : 'Months and Start with S were decoys. Only SUMMER, SATURN and SPRING start with S. You need four!';
+          hint.textContent = index === 0 ? 'Correct! Planets lights up West and reveals the R.' : 'Months and Start with S were decoys. Only SUMMER, SATURN and SPRING start with S. You need four!';
         });
       }
       add(0, () => {
@@ -1028,6 +1155,7 @@
           throw new Error(data?.error || `Could not load FourWard (HTTP ${response.status}). Check that the game server is running and up to date.`);
         }
         fw=data; fwWordOrder=fw.words.slice(); fwLinkerOrder=fw.linkers.slice(); fwSelectedWords=[]; fwSelectedLinker=''; fwSolved=[]; fwGuesses=new Set(); fwLives=3; fwFinished=false; fwRemoved=[]; fwRestoreDaily();
+        await fwRestoreDirections();
         document.getElementById('fwGame').classList.remove('hidden'); document.getElementById('fwUnavailable').classList.add('hidden');
         document.getElementById('fwDate').textContent=fw.date; fwRender(); if(fwFinished&&fwLives===0) await fwRevealAnswers();
         if (!fw.preview) showFourwardTutorial();
@@ -1042,12 +1170,7 @@
       lifeline.disabled = fwChecking;
       fwSaveDaily();
       const solvedLinks = fwSolved.map(group => group.linker);
-      const progress=fwFinished&&fwLives===0?0:solvedLinks.length;
-      document.querySelectorAll('.fw-stop:not(.finish)').forEach((stop,i)=>stop.classList.toggle('built',i<progress));
-      document.getElementById('fwRouteFill').style.strokeDashoffset=1-progress/4;
-      const carPoints=[[4,58],[27,18],[51,62],[75,18],[96,58]], car=carPoints[progress];
-      document.getElementById('fwCar').style.left=`${car[0]}%`; document.getElementById('fwCar').style.top=`${car[1]}px`;
-      document.getElementById('fwJourney').classList.toggle('complete',progress===4);
+      fwRenderCompass();
       const groups = fw.revealedSolutions || fwSolved;
       const completed = new Map();
       document.getElementById('fwSolvedGroups').innerHTML = groups.map(group => {
@@ -1058,7 +1181,11 @@
             ? `<span class="fw-letter">${fwEscape(c)}</span>` : fwEscape(c)).join('');
         });
         const failed = !solvedLinks.includes(group.linker);
-        return `<div class="fw-solved-group ${failed ? 'failed' : ''}"><strong>${fwEscape(group.linker)}</strong>${words.join(' · ')}</div>`;
+        const direction = fwDirections[group.direction]?.label;
+        return `<div class="fw-solved-group ${failed ? 'failed' : ''}">
+          ${direction ? `<span class="fw-direction">${direction}</span>` : ''}
+          <div class="fw-answer"><strong>${fwEscape(group.linker)}</strong>${words.join(' · ')}</div>
+        </div>`;
       }).join('');
       document.getElementById('fwWords').innerHTML = fwWordOrder.map((tile, i) => {
         const solved = completed.has(tile);
@@ -1074,7 +1201,7 @@
           ${solvedLinks.includes(linker) || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwChooseLinker(${i})">${fwEscape(linker)}</button>`).join('');
       if (fwSolved.length === 4) {
         const box = document.getElementById('fwEnd');
-        box.innerHTML = '<h2>FourWard complete.</h2><p>You reached the finish!</p>';
+        box.innerHTML = '<h2>FourWard complete.</h2><p>You found all four directions!</p>';
         box.classList.remove('hidden');
       }
       document.getElementById('fwSelection').textContent=`${fwSelectedWords.length}/4 words selected`;
@@ -1146,13 +1273,7 @@
       fwRender();
       let result;
       try {
-        const response = await fetch('/api/fourward/check', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({date:fw.date, linker:fwSelectedLinker, words:fwSelectedWords})
-        });
-        if (!response.ok) throw new Error();
-        result = await response.json();
-        if (typeof result.correct !== 'boolean' || (result.correct && !result.solution)) throw new Error();
+        result = await fwCheckGroup(fwSelectedLinker, fwSelectedWords);
       } catch {
         msg.style.color = 'var(--gold)';
         msg.textContent = 'Could not check this guess. Try again or refresh the puzzle. No life lost.';
@@ -1187,11 +1308,7 @@
         const row = document.getElementById('fwSolvedGroups').lastElementChild;
         row.classList.add('just-solved');
         setTimeout(() => row.classList.remove('just-solved'), 700);
-        if (fwFinished) {
-          const journey = document.getElementById('fwJourney');
-          journey.classList.add('celebrate');
-          setTimeout(() => journey.classList.remove('celebrate'), 900);
-        }
+        fwSpinCompass();
       }
     }
     async function fwRevealAnswers() {
@@ -1201,8 +1318,8 @@
     }
     async function fwShare() {
       if (fwChecking) return;
-      const n = fwSolved.length;
-      const text = [`FourWard ${fw.date}`, '🟩'.repeat(n) + '⬛'.repeat(4 - n),
+      const arrows = fwSolved.map(g => fwDirections[g.direction]?.share || '🟩');
+      const text = [`FourWard ${fw.date}`, arrows.join('') + '⬛'.repeat(4 - arrows.length),
         fwHearts(), location.origin + '/?game=fourward'].join('\n');
       try {
         await navigator.clipboard.writeText(text);

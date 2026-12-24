@@ -1610,7 +1610,9 @@ for (let i = 0; i < harderReviewOrder.length; i++) {
       .slice(0, 10),
     words,
     linkers,
-    solutions: groups.map(([linker, groupWords]) => ({
+    // Assign before the client shuffles anything. Only solved groups expose their direction.
+    solutions: groups.map(([linker, groupWords], index) => ({
+      direction: 'NESW'[index],
       linker,
       words: groupWords
     }))

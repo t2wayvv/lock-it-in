@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FourWard · Compass preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#fafaf9;font:15px system-ui,sans-serif;--gold:#ffda83}
+main{width:min(100%,500px);margin:auto;padding:14px}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+nav{margin-bottom:18px;border-bottom:1px solid #333;padding-bottom:12px}
+button{color:inherit;background:#202023;border:1px solid #47474a;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;padding:10px}
+button:hover{border-color:var(--gold)}
+button:disabled{opacity:.42;cursor:default}
+nav button,.line button{padding:7px 10px;font-size:13px}
+nav small,header b{font-size:10px;letter-spacing:1.2px;font-weight:800;color:var(--gold)}
+header b,.line button{color:var(--gold);border:1px solid;border-radius:6px;padding:5px 9px;background:transparent}
+h1{font-size:36px;margin:0;letter-spacing:-1.6px;line-height:1.05;font-weight:950}
+h2{font-size:20px;margin:0;font-weight:850;letter-spacing:-.6px}
+.panel,article,#result{background:linear-gradient(115deg,#18181b,#121214);border:1px solid #414145;border-radius:11px}
+.panel{display:grid;grid-template-columns:1fr 36% 1fr;align-items:center;text-align:center;margin:15px 0 10px;font-size:14px}
+.panel>div:first-child{border-right:1px solid #444}
+.panel>div:last-child{border-left:1px solid #444}
+#count{font-size:23px;font-weight:850}
+.hearts{font-size:22px;color:#ed3541;line-height:1.3}
+.hearts span{color:#424244}
+svg{display:block;width:100%;max-height:120px;margin:auto}
+.needle{color:#606065}
+.needle.found{color:var(--gold)}
+text{font-size:12px;font-weight:900;fill:currentColor;text-anchor:middle}
+article{display:flex;align-items:center;padding:9px 5px;margin:7px 0;gap:5px}
+article b{flex:0 0 27%;text-align:center;color:var(--gold);font-size:clamp(12px,3.8vw,16px);text-transform:uppercase}
+article div{padding-left:10px;border-left:1px solid #4f4f52;line-height:1.4;font-size:clamp(11px,3vw,13px)}
+article strong{display:block;font-size:15px}
+.line{margin:16px 0 9px}
+#words,#links{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#words span{font-size:clamp(10px,3.2vw,14px);background:#212124;border:1px solid #464649;padding:11px 0;border-radius:6px;text-align:center;font-weight:850;text-transform:uppercase}
+#words .used{color:#8f8f94;background:#161618;border-color:#2f2f32}
+#links{grid-template-columns:1fr 1fr}
+#next{background:#d51925;border:none;color:white;width:100%;margin-top:12px;font-size:17px}
+#result{padding:14px;text-align:center;line-height:1.6;margin-top:12px}
+#arrows{font-size:23px}
+#hint{color:#bdbdc2;font-size:13px;margin:8px 0}
+[hidden]{display:none!important}
+#flare,#shine{opacity:0}
+.complete .rim{stroke:var(--gold)}
+.complete .needle{color:var(--gold)}
+@media(prefers-reduced-motion:no-preference){
+#star,.spin,#flare{transform-origin:60px 60px}
+.spin{animation:spin .72s cubic-bezier(.27,.65,.25,1)}
+@keyframes spin{
+  0%{transform:rotate(0deg)}
+  80%{transform:rotate(367deg)}
+  100%{transform:rotate(360deg)}
+}
+.complete #star{animation:finish 1.65s both}
+@keyframes finish{
+  0%{transform:rotate(0deg) scale(1)}
+  12%{transform:rotate(-18deg) scale(.86);animation-timing-function:cubic-bezier(.24,.62,.18,1)}
+  76%{transform:rotate(729deg) scale(1.13);filter:drop-shadow(0 0 6px #ffbd38)}
+  100%{transform:rotate(720deg) scale(1);filter:drop-shadow(0 0 0 transparent)}
+}
+.complete #flare{animation:burst .85s 1s ease-out}
+@keyframes burst{
+  0%{transform:scale(.55);opacity:0}
+  28%{opacity:1}
+  100%{transform:scale(1.22);opacity:0}
+}
+.complete #shine{animation:glint .8s 1.16s ease-in-out}
+@keyframes glint{
+  0%{transform:translateX(-84px);opacity:0}
+  25%,75%{opacity:1}
+  100%{transform:translateX(84px);opacity:0}
+}
+article:last-child{animation:arrive .3s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(-5px)}}
+}
+</style>
+<main>
+<nav><small>COMPASS PREVIEW</small><button id="reset">Reset</button><button id="play">▶ Watch all</button></nav>
+<header><h1>FourWard</h1><b>DAILY PUZZLE</b></header>
+<div>Find your way.</div>
+<section class="panel">
+<div><strong>Lives</strong><div class="hearts">♥ ♥ <span>♥</span></div></div>
+<svg viewBox="0 0 120 120" role="img" aria-label="Compass">
+<defs>
+ <linearGradient id="goldLight">
+  <stop stop-color="#ffe082" stop-opacity="0"/>
+  <stop offset=".5" stop-color="#fffdec"/>
+  <stop offset="1" stop-color="#ffdf72" stop-opacity="0"/>
+ </linearGradient>
+ <clipPath id="dial"><circle cx="60" cy="60" r="44"/></clipPath>
+</defs>
+<circle class="rim" cx="60" cy="60" r="44" stroke="#525259" fill="#101013"/>
+<circle cx="60" cy="60" r="41.5" stroke="#8c8c91" stroke-width="3" stroke-dasharray=".7 3.65" fill="none"/>
+<circle id="flare" cx="60" cy="60" r="43" fill="none" stroke="#ffe59e" stroke-width="8" stroke-dasharray="1.6 6.84"/>
+<g id="star"></g>
+<g clip-path="url(#dial)"><g id="shine"><rect x="49" y="0" width="22" height="120" transform="rotate(24 60 60)" fill="url(#goldLight)"/></g></g>
+<g id="labels"></g>
+<circle cx="60" cy="60" r="3" fill="#fff2c9" stroke="#171717"/>
+</svg>
+<div><div id="count"></div>Solved</div>
+</section>
+<section id="groups" aria-live="polite"></section>
+<section id="result" hidden><strong>FourWard 2026-12-24</strong><div id="arrows"></div>❤️❤️🖤</section>
+<section id="pool">
+<div class="line"><h2>Word pool</h2><button id="shuffle">Shuffle</button></div>
+<div id="words"></div>
+<div class="line"><h2>Build a group</h2></div>
+<div id="links"></div>
+</section>
+<button id="next">Reveal next group</button>
+<p id="hint" role="status"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const groups=[
+ ['Planets','West','←','⬅️',3,['Earth','Mars','Neptune','Saturn']],
+ ['Seasons','North','↑','⬆️',0,['Spring','Summer','Autumn','Winter']],
+ ['Colours','South','↓','⬇️',2,['Red','Blue','Gold','Pink']],
+ ['Months','East','→','➡️',1,['June','May','April','July']]
+];
+let order=[0,1], timer;
+let words='Earth Red Spring June May Mars Blue Autumn Summer Gold April Saturn Pink Winter Neptune July'.split(' ');
+function draw(solved=false){
+ const saved=order.map(i=>groups[i]);
+ const complete=saved.length===4;
+ const found=i=>saved.some(g=>g[4]===i)?'needle found':'needle';
+ const four=[0,1,2,3];
+ const points=four.map(i=>`<path transform="rotate(${i*90+45} 60 60)" fill="#47474c" d="M60 31L65 60H55Z"/>`).join('')+
+ four.map(i=>`<g transform="rotate(${i*90} 60 60)" class="${found(i)}"><path fill="currentColor" d="M60 17L69 60L60 69L51 60Z"/><path fill="#000" opacity=".34" d="M60 17L69 60H60Z"/></g>`).join('');
+ $('star').innerHTML=solved && !complete ? '<g class="spin">'+points+'</g>' : points;
+ $('labels').innerHTML=four.map(i=>`<text class="${found(i)}" x="${[60,114,60,6][i]}" y="${[12,64,117,64][i]}">${'NESW'[i]}</text>`).join('');
+ document.querySelector('svg').classList.toggle('complete',complete);
+ $('count').textContent=order.length+' / 4';
+ $('groups').innerHTML=saved.map(g=>`<article><b>${g[2]} ${g[1]}</b><div><strong>${g[0]}</strong>${g[5].join(' · ')}</div></article>`).join('');
+ $('result').hidden=!complete;
+ $('pool').hidden=complete;
+ $('arrows').textContent=saved.map(g=>g[3]).join(' ');
+ $('next').textContent=complete?'Start again':'Reveal next group';
+ $('words').innerHTML=words.map(w=>`<span class="${saved.some(g=>g[5].includes(w))?'used':''}">${w}</span>`).join('');
+ $('links').replaceChildren();
+ for(const i of [2,0,3,1,4,5,6,7]){
+   if(order.includes(i))continue;
+   const button=document.createElement('button');
+   button.textContent=groups[i]?.[0]||['Gemstones','Flowers','Trees','Metals'][i-4];
+   button.onclick=()=>{clearInterval(timer);if(i>3){$('hint').textContent='Decoy. No direction revealed.';return}order.push(i);draw(true)};
+   $('links').append(button);
+ }
+ $('hint').textContent=complete?'Your share shows the order you solved the groups.':'Preview only · Tap a linker to simulate solving it.';
+}
+function advance(){
+ const i=groups.findIndex((_,i)=>!order.includes(i));
+ if(i<0)order=[];else order.push(i);
+ if(order.length===4)clearInterval(timer);
+ draw(i>=0);
+}
+$('play').onclick=()=>{clearInterval(timer);order=[];draw();timer=setInterval(advance,1450)};
+$('reset').onclick=()=>{clearInterval(timer);order=[];draw()};
+$('next').onclick=()=>{clearInterval(timer);advance()};
+$('shuffle').onclick=()=>{for(let i=words.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[words[i],words[j]]=[words[j],words[i]]}draw()};
+draw();
+</script>
+</html>
