@@ -102,8 +102,25 @@ function shuffleArray(items) {
   return copy;
 }
 
+const DUEL_SECONDS = [5, 3, 2, 3];
+const duelPrompts = wolfPrompts.filter(p => p.type === 'text' && !p.trap);
+const duelCategories = wolfCategories.filter(name =>
+  duelPrompts.some(p => p.category === name || p.topic === name));
+
+function updateDuel(room, advance = false) {
+  const players = activeContenders(room);
+  if (!isKnockout(room) || players.length !== 2 || !players.every(p => p.lives === 1)) {
+    room.lwDuel = null;
+    return;
+  }
+  const stage = room.lwDuel ? Math.min(room.lwDuel.stage + Number(advance), DUEL_SECONDS.length) : 1;
+  room.lwDuel = { stage, seconds: DUEL_SECONDS[stage - 1], showdown: stage === DUEL_SECONDS.length };
+  room.lwSuddenDeath = true;
+  if (!duelCategories.includes(room.lwCategory)) room.lwCategory = '';
+}
+
 function drawPromptHand(room, count = 6) {
-  const pool = wolfPrompts.filter(p =>
+  const pool = (room.lwDuel ? duelPrompts : wolfPrompts).filter(p =>
     !room.lwCategory || p.category === room.lwCategory || p.topic === room.lwCategory
   );
   const used = new Set(room.lwUsedPrompts);
@@ -154,6 +171,8 @@ function createRoom(code, gameType = 'lock-it-in') {
     lwUsedPrompts: [],
     lwAnswers: {},
     lwLocked: {},
+    lwDuel: null,
+    lwLockOrder: [],
     lwGroups: {},
     lwRejected: {},
     lwEliminatedThisRound: [],
@@ -262,9 +281,11 @@ function serializeRoomState(room) {
     lwPromptType: room.lwPromptType,
     lwTrapPrompt: room.lwTrapPrompt,
     lwCategory: room.lwCategory,
-    lwCategories: room.phase === 'PICK_PROMPT' ? wolfCategories : undefined,
+    lwDuel: room.lwDuel,
+    lwCategories: room.phase === 'PICK_PROMPT' ? (room.lwDuel ? duelCategories : wolfCategories) : undefined,
     lwPromptHand: room.lwPromptHand,
-    lwAnswers: room.lwAnswers,
+    lwAnswers: room.lwDuel && room.phase === 'PLAYING' ? {} : room.lwAnswers,
+    lwLockOrder: room.lwDuel && ['PLAYING', 'VOTING'].includes(room.phase) ? room.lwLockOrder : [],
     lwLockedCount: lockedCount,
     lwActiveCount: activePlayers.length,
     lwGroups: room.lwGroups,
@@ -314,6 +335,8 @@ function ensureHost(room, socket, roomCode) {
 }
 
 function resetPlayersForNewMatch(room) {
+  room.lwDuel = null;
+  room.lwLockOrder = [];
   room.lwCategory = '';
   room.lwPromptHand = [];
   room.lastLockCelebration = null;
@@ -363,7 +386,8 @@ function beginPlayingPhase(room) {
   room.stoppedBy = null;
 
   if (room.gameType === 'lone-wolf') {
-    room.timeLeft = room.lwRoundTime;
+    room.timeLeft = room.lwDuel?.seconds ?? room.lwRoundTime;
+    room.lwLockOrder = [];
     room.lwAnswers = {};
     room.lwLocked = {};
     room.lwGroups = {};
@@ -541,6 +565,9 @@ function calculateLoneWolfScores(room) {
     groupCounts[grp] = (groupCounts[grp] || 0) + 1;
   });
 
+  // Only the showdown uses arrival order. Rejected and blank answers cannot win.
+  const showdown = room.lwDuel?.showdown && contenders.length === 2;
+  const firstValid = showdown && room.lwLockOrder.find(id => validGroups[id]);
   const uniquePlayers = contenders.filter(p => validGroups[p.id] && groupCounts[validGroups[p.id]] === 1);
   const trapWipeout = room.lwTrapPrompt && uniquePlayers.length === 0;
   const eliminatedIds = [];
@@ -552,7 +579,7 @@ function calculateLoneWolfScores(room) {
       const grp = validGroups[p.id];
       const isUnique = !isRejected && grp && groupCounts[grp] === 1 && !trapWipeout;
 
-      if (isUnique) {
+      if (showdown ? p.id === firstValid : isUnique) {
         p.score += 10;
         p.streak = (p.streak || 0) + 1;
       } else {
@@ -573,6 +600,7 @@ function calculateLoneWolfScores(room) {
     // Record the survivor now so later reconnects cannot change the result.
     if (alive.length === 1 || (alive.length === 0 && eliminatedIds.length < 2)) {
       room.lwWinnerId = alive[0]?.id ?? null;
+      room.lwDuel = null;
       room.lwSuddenDeath = false;
       return revealKnockoutRound(room, contenders, 'GAMEOVER');
     }
@@ -591,6 +619,9 @@ function calculateLoneWolfScores(room) {
       room.lwSuddenDeath = false;
     }
 
+    // Advance exactly once per unresolved round, including collisions that
+    // restored both players to one life. The next prompt must not advance again.
+    updateDuel(room, true);
     return revealKnockoutRound(room, contenders, 'LEADERBOARD');
   }
 
@@ -796,7 +827,8 @@ io.on('connection', (socket) => {
     if (!ensureHost(room, socket, currentRoomCode)) return;
 
     if (category !== undefined) {
-      if (category !== '' && !wolfCategories.includes(category)) return;
+      const categories = room.lwDuel ? duelCategories : wolfCategories;
+      if (category !== '' && !categories.includes(category)) return;
       room.lwCategory = category;
     }
     room.lwPromptHand = drawPromptHand(room, 6);
@@ -812,6 +844,10 @@ io.on('connection', (socket) => {
     const cleanPrompt = String(prompt || '').trim().slice(0, 120);
     if (!cleanPrompt) return;
 
+    if (room.lwDuel && (type !== 'text' || trap || wolfPrompts.some(p =>
+      (p.trap || p.type === 'player') && p.text.toLowerCase() === cleanPrompt.toLowerCase()))) {
+      return socket.emit('hostNotice', { message: 'Choose a free-text prompt without a trap for sudden death.' });
+    }
     room.lwPrompt = cleanPrompt;
     room.lwPromptType = type === 'player' ? 'player' : 'text';
     room.lwTrapPrompt = !!trap;
@@ -841,6 +877,7 @@ io.on('connection', (socket) => {
     }
 
     if (room.gameType === 'lone-wolf') {
+      updateDuel(room);
       room.lwPromptHand = drawPromptHand(room, 6);
       room.phase = 'PICK_PROMPT';
       clearRoomIntervals(room);
@@ -881,6 +918,10 @@ io.on('connection', (socket) => {
     if (!found) return;
     if (!isContender(room, found.player)) return;
 
+    if (room.lwDuel) {
+      if (!lock || room.lwLocked[found.token]) return;
+      room.lwLockOrder.push(found.token);
+    }
     room.lwAnswers[found.token] = String(answer || '').trim().slice(0, 80);
     if (lock) room.lwLocked[found.token] = true;
 

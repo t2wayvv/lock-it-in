@@ -149,7 +149,8 @@
     .letter-chip { width: 32px; height: 32px; margin: 0; padding: 0; font-size: 13px; font-weight: 800; border-radius: 6px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
     .letter-chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
     .pack-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .pack-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; background: var(--surface-alt); color: var(--accent); border: 1px solid var(--border); }
+    .pack-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); min-height:36px; }
+    .pack-btn[aria-pressed="true"] { border-color:var(--accent); background:var(--accent); color:#fff; }
     .cat-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
     .cat-row select { width: 42px; padding: 12px 6px; cursor: pointer; text-align: center; margin-top: 6px; }
     .add-bar { display: flex; gap: 8px; margin-top: 8px; }
@@ -335,7 +336,9 @@
           <ul>
             <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
             <li>Each unique, accepted answer earns <strong>10 points</strong>.</li>
-            <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. The last wolf with lives wins. If the last wolves go out together, they get one life each for sudden death.</li>
+            <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. The last wolf with lives wins. If the last wolves go out together, they get one life each.</li>
+            <li><strong>Sudden death:</strong> Two wolves on one life get 5, then 3, then 2 seconds. Only free-text prompts are allowed.</li>
+            <li><strong>Final Showdown:</strong> Lock in within 3 seconds. The first valid answer wins, even on a match. If neither answer counts, try again.</li>
             <li>Out of lives or joining Knockout mid-game? Watch the rest of the match and play in the next one.</li>
             <li><strong>Points Race:</strong> Highest score after the chosen number of rounds wins. Tied leaders share the win.</li>
           </ul>
@@ -491,6 +494,7 @@
     </div>
 
     <div id="gameScreen" class="hidden" data-is-host="false">
+      <div id="wolfDuel" class="trap-banner hidden" role="status"></div>
       <div id="wolfSpectator" class="rules-box hidden" role="status"></div>
       <div id="lobbyView" class="card hidden">
         <div class="room-box">
@@ -520,14 +524,7 @@
         <div id="lockItInSettings">
           <hr />
           <h3>Categories</h3>
-          <div id="packBar" class="pack-bar host-only">
-            <button type="button" class="pack-btn" onclick="applyPack('classic')">Classic 5</button>
-            <button type="button" class="pack-btn" onclick="applyPack('naija')">Naija / Afro</button>
-            <button type="button" class="pack-btn" onclick="applyPack('euro')">Euro / Global</button>
-            <button type="button" class="pack-btn" onclick="applyPack('pop')">Pop Culture</button>
-            <button type="button" class="pack-btn" onclick="applyPack('party')">Party / Chaos</button>
-            <button type="button" class="pack-btn" onclick="applyPack('everyday')">Everyday</button>
-          </div>
+          <div id="packBar" class="pack-bar host-only" role="group" aria-label="Category presets"></div>
           <div id="categoryEditor"></div>
           <div id="hostAddControls" class="add-bar host-only">
             <select id="presetDropdown" onchange="addFromDropdown()">
@@ -623,7 +620,7 @@
       </div>
 
       <div id="countdownView" class="card hidden" style="text-align:center;">
-        <div class="hint">GET READY</div>
+        <div class="hint" id="countdownHint">GET READY</div>
         <div class="big-letter" id="countdownLetter">A</div>
         <div style="font-size:72px; font-weight:900; color:var(--gold);" id="countdownNum">3</div>
       </div>
@@ -699,15 +696,25 @@
 
     const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
     const CATEGORY_PACKS = {
-      classic: ["Boy's Name", "Girl's Name", "Animal", "Food", "Country or City"],
-      naija: ["Nigerian / African Dish", "Afrobeats Artist or Song", "Naija Slang / Pidgin", "Nollywood Actor or Movie", "City in Nigeria / Africa"],
-      euro: ["European City or Landmark", "Football Club or Player", "Supermarket or Brand", "European Food or Drink", "Capital City"],
-      pop: ["Movie or TV Show", "Song or Musician", "Celebrity / Famous Person", "Fictional Character", "App or Website"],
-      party: ["Excuse for Being Late", "Bad Habit", "Superpower", "Thing You Shouldn't Touch", "Worst Gift"],
-      everyday: ["Thing in a Kitchen", "Clothing or Accessory", "Brand or Company", "Job / Occupation", "Drink / Beverage"]
+      "Classic 5": ["Boy's Name", "Girl's Name", "Animal", "Food", "Country or City"],
+      "Quick Mix": ["First Name", "Job / Occupation", "Brand or Company", "Clothing or Accessory", "Sport or Game"],
+      "At Home": ["Thing in a Kitchen", "Thing in a Bedroom", "Thing in a Bathroom", "Something You Plug In", "Something in a Garden"],
+      "Pop Culture": ["Movie or TV Show", "Song Title", "Singer or Band", "Fictional Character", "Book or Video Game"],
+      "Out & About": ["Place to Meet", "Shop or Restaurant", "Something on the Street", "Something You Carry", "Food or Drink"],
+      "Describe It": ["Something Red", "Something Round", "Something Soft", "Something Noisy", "Something Expensive"],
+      "Party Time": ["Excuse for Being Late", "Bad Habit", "Something That Smells", "Worst Gift", "Something You Shout"]
     };
-    const PRESET_CATEGORIES = [
-      "Boy's Name", "Girl's Name", "Animal", "Food", "Country or City",
+    const packBar = document.getElementById('packBar');
+    for (const name of Object.keys(CATEGORY_PACKS)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pack-btn';
+      button.textContent = name;
+      button.onclick = () => applyPack(name);
+      packBar.append(button);
+    }
+    const PRESET_CATEGORIES = [...new Set([
+      ...Object.values(CATEGORY_PACKS).flat(),
       "Nigerian / African Dish", "Afrobeats Artist or Song", "Naija Slang / Pidgin",
       "Nollywood Actor or Movie", "City in Nigeria / Africa",
       "European City or Landmark", "Football Club or Player", "Supermarket or Brand",
@@ -718,7 +725,7 @@
       "Historical Figure", "Fictional Character", "Color or Shape", "Fruit or Vegetable",
       "Book or Author", "App or Website", "Excuse for Being Late", "Bad Habit",
       "Superpower", "Thing You Shouldn't Touch", "Worst Gift"
-    ];
+    ])];
     function syncHostLetterSelect(allowedLetters) {
       const rawPool = Array.isArray(allowedLetters) ? allowedLetters : [];
       const pool = rawPool.length ? rawPool : FULL_ALPHABET;
@@ -1470,6 +1477,10 @@
       return a;
     }
     function callStop() { socket.emit('callStop', getCurrentAnswers()); }
+    document.getElementById('wolfAnswerInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing && event.target.value.trim() &&
+          !document.getElementById('wolfLockBtn').disabled) lockLoneWolfAnswer();
+    });
     function lockLoneWolfAnswer() {
       const answer = state.lwPromptType === 'player' ? selectedWolfPlayer : document.getElementById('wolfAnswerInput').value.trim();
       socket.emit('submitLoneWolfAnswer', { answer, lock: true });
@@ -1586,6 +1597,13 @@
 
       const knockout = state.gameType === 'lone-wolf' && state.lwMode === 'knockout';
       const me = state.players[myToken];
+      const duel = state.lwDuel;
+      const duelTitle = duel?.showdown ? '🔥 Final Showdown' : `⚡ Sudden Death ${duel?.stage ?? ''}`;
+      const duelBanner = document.getElementById('wolfDuel');
+      duelBanner.classList.toggle('hidden', !duel);
+      duelBanner.textContent = !duel ? '' : duel.showdown
+        ? '3 seconds · First valid lock wins, even if both answers match.'
+        : `${duel.seconds} seconds · Free text only. ${duel.stage === 3 ? 'Still tied? Final Showdown is next.' : 'The clock gets shorter if both survive.'}`;
       const watching = knockout && !!(me?.spectator || me?.eliminated);
       const contenders = players.filter(p => p.connected !== false && !(knockout && (p.spectator || p.eliminated)));
       const notice = document.getElementById('wolfSpectator');
@@ -1600,11 +1618,12 @@
       document.getElementById('gameBadge').classList.remove('hidden');
       document.getElementById('gameBadge').innerText = state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
       document.getElementById('roundBadge').classList.toggle('hidden', state.phase === 'LOBBY');
-      document.getElementById('roundBadge').innerText = state.lwSuddenDeath
+      document.getElementById('roundBadge').innerText = duel ? duelTitle : state.lwSuddenDeath
         ? '⚡ Sudden Death'
         : `Round ${state.currentRound}${state.gameType === 'lock-it-in' ? ` / ${state.totalRounds}` : ''}`;
 
       ['lobbyView', 'pickPromptView', 'countdownView', 'playView', 'voteView', 'boardView', 'gameOverView'].forEach(id => {
+        if (id === 'playView' && state.phase === 'PLAYING') return;
         document.getElementById(id).classList.add('hidden');
       });
 
@@ -1627,6 +1646,11 @@
         document.getElementById('playerList').innerHTML = players.map(p =>
           `<span class="pill ${p.connected === false ? 'offline' : ''}">${p.name}${p.id === state.hostId ? ' 👑' : ''} (${p.score} pts)${livesBadge(p)}</span>`
         ).join('');
+        for (const button of packBar.children) {
+          const pack = CATEGORY_PACKS[button.textContent];
+          button.setAttribute('aria-pressed', pack.length === state.categories.length &&
+            pack.every((category, i) => category === state.categories[i]));
+        }
         document.getElementById('timerInput').value = state.roundTime;
         document.getElementById('roundsInput').value = state.totalRounds;
         document.getElementById('timerInput').disabled = !isHost;
@@ -1670,6 +1694,8 @@
         document.getElementById('pickPromptTitle').innerText = `Round ${state.currentRound} — Choose Prompt`;
         document.getElementById('waitingPromptMsg').classList.toggle('hidden', isHost);
 
+        document.getElementById('pickPromptType').disabled = !!duel;
+        document.getElementById('pickPromptTrap').disabled = !!duel;
         const category = document.getElementById('wolfCategory');
         const newRound = prevPhase !== 'PICK_PROMPT';
         if (newRound) {
@@ -1688,7 +1714,8 @@
 
       if (state.phase === 'COUNTDOWN') {
         document.getElementById('countdownView').classList.remove('hidden');
-        document.getElementById('countdownLetter').innerText = state.currentLetter;
+        document.getElementById('countdownHint').textContent = duel ? duelTitle : 'GET READY';
+        document.getElementById('countdownLetter').innerText = duel ? duel.seconds + 's' : state.currentLetter;
         document.getElementById('countdownNum').innerText = state.countdownLeft;
       }
 
@@ -1712,6 +1739,7 @@
           if (prevPhase !== 'PLAYING') {
             selectedWolfPlayer = '';
             document.getElementById('wolfAnswerInput').value = '';
+            document.getElementById('wolfAnswerInput').disabled = false;
             document.getElementById('wolfLockBtn').disabled = false;
             document.getElementById('wolfLockBtn').innerText = 'Lock In Answer';
           }
@@ -1724,6 +1752,14 @@
           const isPlayerPrompt = state.lwPromptType === 'player';
           document.getElementById('wolfPlayerPicker').classList.toggle('hidden', !isPlayerPrompt);
           document.getElementById('wolfTextWrap').classList.toggle('hidden', isPlayerPrompt);
+          if (duel) {
+            const lockedIn = state.lwLockOrder.includes(myToken);
+            const field = document.getElementById('wolfAnswerInput');
+            field.disabled = lockedIn;
+            document.getElementById('wolfLockBtn').disabled = lockedIn;
+            document.getElementById('wolfLockBtn').textContent = lockedIn ? 'Locked In ✓' : 'Lock In Answer';
+            if (!lockedIn && prevPhase !== 'PLAYING') field.focus();
+          }
           if (isPlayerPrompt) {
             document.getElementById('wolfPlayerPicker').innerHTML = contenders.map(p =>
               `<button type="button" class="player-pick-btn ${selectedWolfPlayer === p.name ? 'selected' : ''}" onclick="selectedWolfPlayer='${p.name.replace(/'/g, "\\'")}'; socket.emit('submitLoneWolfAnswer', { answer: selectedWolfPlayer, lock: false });">${p.name}</button>`
@@ -1741,18 +1777,22 @@
             const g = state.lwGroups[p.id];
             if (!state.lwRejected[p.id] && g && g !== '__BLANK__') grpCounts[g] = (grpCounts[g] || 0) + 1;
           });
+          const fastest = duel?.showdown && state.lwLockOrder.find(id =>
+            contenders.some(p => p.id === id) && state.lwAnswers[id] && !state.lwRejected[id]);
           document.getElementById('votingList').innerHTML = contenders.map(p => {
             const ans = state.lwAnswers[p.id] || '(blank)';
             const g = state.lwGroups[p.id] || '';
             const rej = !!state.lwRejected[p.id] || !state.lwAnswers[p.id];
-            const isUnique = !rej && g && grpCounts[g] === 1;
+            const isUnique = duel?.showdown ? p.id === fastest : !rej && g && grpCounts[g] === 1;
+            const verdict = duel?.showdown ? (rej ? 'OUT' : isUnique ? 'FIRST VALID' : 'LATER')
+              : isUnique ? 'UNIQUE' : 'MATCH/OUT';
             const vetoes = (state.vetoes && state.vetoes[p.id]) ? state.vetoes[p.id] : [];
             const iVetoed = vetoes.includes(myToken);
             const vetoBtn = (!watching && !isHost && p.id !== myToken && !rej)
               ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}' })">${iVetoed ? 'Vetoed' : 'Veto'} (${vetoes.length}/${state.vetoThreshold})</button>` : '';
             const hostBtn = (isHost && state.lwAnswers[p.id])
               ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>` : '';
-            return `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>${livesBadge(p)}: <span>${ans}</span></div><div class="vote-controls"><span class="badge-pts ${isUnique ? '' : 'zero'}">${isUnique ? 'UNIQUE' : 'MATCH/OUT'}</span>${hostBtn}${vetoBtn}</div></div>`;
+            return `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>${livesBadge(p)}: <span>${ans}</span></div><div class="vote-controls"><span class="badge-pts ${isUnique ? '' : 'zero'}">${verdict}</span>${hostBtn}${vetoBtn}</div></div>`;
           }).join('');
           return;
         }
