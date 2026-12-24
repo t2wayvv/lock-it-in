@@ -108,7 +108,7 @@ const duelCategories = wolfCategories.filter(name =>
   duelPrompts.some(p => p.category === name || p.topic === name));
 
 function updateDuel(room, advance = false) {
-  const players = activeContenders(room);
+  const players = roundContenders(room);
   if (!isKnockout(room) || players.length !== 2 || !players.every(p => p.lives === 1)) {
     room.lwDuel = null;
     return;
@@ -234,16 +234,22 @@ function isKnockout(room) {
   return room.gameType === 'lone-wolf' && room.lwMode === 'knockout';
 }
 
-function isContender(room, player) {
-  return player.connected !== false && !(isKnockout(room) && (player.spectator || player.eliminated));
+// A dropped connection does not remove a wolf from Knockout scoring.
+// Their submitted answer still counts, and a missing answer is a blank.
+function isRoundContender(room, player) {
+  return isKnockout(room) ? !player.spectator && !player.eliminated : player.connected !== false;
 }
 
-function activeContenders(room) {
-  return Object.values(room.players).filter(p => isContender(room, p));
+function roundContenders(room) {
+  return Object.values(room.players).filter(p => isRoundContender(room, p));
+}
+
+function connectedContenders(room) {
+  return roundContenders(room).filter(p => p.connected !== false);
 }
 
 function serializeRoomState(room) {
-  const activePlayers = activeContenders(room);
+  const activePlayers = connectedContenders(room);
   const lockedCount = activePlayers.filter(p => !!room.lwLocked[p.id]).length;
   const hostPlayer = room.hostId ? room.players[room.hostId] : null;
 
@@ -312,7 +318,7 @@ function findPlayerInRoom(room, socketId) {
 
 function getVetoThreshold(room) {
   // One vote per two players, rounded down, with a minimum of one and a cap of four.
-  const count = isKnockout(room) ? activeContenders(room).length : Object.keys(room.players).length;
+  const count = isKnockout(room) ? connectedContenders(room).length : Object.keys(room.players).length;
   return Math.max(1, Math.min(4, Math.floor(count / 2)));
 }
 
@@ -447,7 +453,7 @@ function endLoneWolfRound(room) {
   room.lwGroups = {};
   room.lwRejected = {};
 
-  const contenders = activeContenders(room);
+  const contenders = roundContenders(room);
 
   contenders.forEach(p => {
     const raw = String(room.lwAnswers[p.id] || '').trim();
@@ -552,7 +558,7 @@ function startReveal(room, duration, nextPhase) {
 }
 
 function calculateLoneWolfScores(room) {
-  const contenders = activeContenders(room);
+  const contenders = roundContenders(room);
   const groupCounts = {};
   const validGroups = {};
 
@@ -872,6 +878,15 @@ io.on('connection', (socket) => {
       room.lwUsedPrompts = [];
       room.lwSuddenDeath = false;
       resetPlayersForNewMatch(room);
+      // A player absent at the start of a new match joins it as a spectator.
+      if (isKnockout(room)) {
+        for (const player of Object.values(room.players)) {
+          if (player.connected === false) {
+            player.spectator = true;
+            player.lives = 0;
+          }
+        }
+      }
     } else {
       room.currentRound += 1;
     }
@@ -916,7 +931,7 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'PLAYING' || room.gameType !== 'lone-wolf') return;
     const found = findPlayerInRoom(room, socket.id);
     if (!found) return;
-    if (!isContender(room, found.player)) return;
+    if (!isRoundContender(room, found.player)) return;
 
     if (room.lwDuel) {
       if (!lock || room.lwLocked[found.token]) return;
@@ -925,7 +940,7 @@ io.on('connection', (socket) => {
     room.lwAnswers[found.token] = String(answer || '').trim().slice(0, 80);
     if (lock) room.lwLocked[found.token] = true;
 
-    const contenders = activeContenders(room);
+    const contenders = connectedContenders(room);
     const allLocked = contenders.length > 0 && contenders.every(p => !!room.lwLocked[p.id]);
     if (allLocked) endLoneWolfRound(room);
     else broadcastRoomState(room);
@@ -976,7 +991,7 @@ io.on('connection', (socket) => {
 
     if (!Object.hasOwn(room.players, targetId)) return;
     const loneWolf = room.gameType === 'lone-wolf';
-    if (isKnockout(room) && (!isContender(room, found.player) || !isContender(room, room.players[targetId]))) return;
+    if (isKnockout(room) && (!isRoundContender(room, found.player) || !isRoundContender(room, room.players[targetId]))) return;
     if (!loneWolf && (!Number.isInteger(catIdx) || catIdx < 0 || catIdx >= room.categories.length)) return;
 
     const key = loneWolf ? targetId : `${targetId}_${catIdx}`;

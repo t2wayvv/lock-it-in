@@ -336,7 +336,7 @@
           <ul>
             <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
             <li>Each unique, accepted answer earns <strong>10 points</strong>.</li>
-            <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. The last wolf with lives wins. If the last wolves go out together, they get one life each.</li>
+            <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. If the last wolves go out together, they get one life each.</li>
             <li><strong>Sudden death:</strong> Two wolves on one life get 5, then 3, then 2 seconds. Only free-text prompts are allowed.</li>
             <li><strong>Final Showdown:</strong> Lock in within 3 seconds. The first valid answer wins, even on a match. If neither answer counts, try again.</li>
             <li>Out of lives or joining Knockout mid-game? Watch the rest of the match and play in the next one.</li>
@@ -486,7 +486,7 @@
           <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
             <li>Earn <strong>10 points</strong> for an answer no one else picks.</li>
-            <li>In Knockout, matches cost a ❤️. The last wolf with lives wins. In Points Race, the highest score wins.</li>
+            <li>In Knockout, matches cost a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. In Points Race, the highest score wins.</li>
             <li>Watch out for ⚠️ <strong>Trap Prompts</strong>!</li>
           </ul>
         </div>
@@ -1605,7 +1605,10 @@
         ? '3 seconds · First valid lock wins, even if both answers match.'
         : `${duel.seconds} seconds · Free text only. ${duel.stage === 3 ? 'Still tied? Final Showdown is next.' : 'The clock gets shorter if both survive.'}`;
       const watching = knockout && !!(me?.spectator || me?.eliminated);
-      const contenders = players.filter(p => p.connected !== false && !(knockout && (p.spectator || p.eliminated)));
+      const contenders = players.filter(p => {
+        if (knockout && (p.spectator || p.eliminated)) return false;
+        return p.connected !== false || (knockout && state.phase === 'VOTING');
+      });
       const notice = document.getElementById('wolfSpectator');
       notice.classList.toggle('hidden', !watching);
       notice.textContent = !watching ? '' : me.eliminated
@@ -1792,7 +1795,7 @@
               ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}' })">${iVetoed ? 'Vetoed' : 'Veto'} (${vetoes.length}/${state.vetoThreshold})</button>` : '';
             const hostBtn = (isHost && state.lwAnswers[p.id])
               ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>` : '';
-            return `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>${livesBadge(p)}: <span>${ans}</span></div><div class="vote-controls"><span class="badge-pts ${isUnique ? '' : 'zero'}">${verdict}</span>${hostBtn}${vetoBtn}</div></div>`;
+            return `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>${livesBadge(p)}${p.connected === false ? ' (offline)' : ''}: <span>${ans}</span></div><div class="vote-controls"><span class="badge-pts ${isUnique ? '' : 'zero'}">${verdict}</span>${hostBtn}${vetoBtn}</div></div>`;
           }).join('');
           return;
         }
