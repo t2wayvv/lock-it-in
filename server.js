@@ -10,6 +10,8 @@ const fourwardPuzzles = require('./fourward-puzzles').map(maskPuzzle);
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
+const classified = require('./classified/socket')(io,broadcastRoomState);
+const { randomUUID } = require('node:crypto');
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -136,12 +138,13 @@ function drawPromptHand(room, count = 6) {
 }
 
 function createRoom(code, gameType = 'lock-it-in') {
-  const validGame = gameType === 'lone-wolf' ? 'lone-wolf' : 'lock-it-in';
+  const validGame = ['classified','lone-wolf'].includes(gameType) ? gameType : 'lock-it-in';
   const room = {
     code,
     gameType: validGame,
     phase: 'LOBBY',
     hostId: null,
+    sessions: new Map(),
     players: {},
     categories: ["Boy's Name", "Girl's Name", "Animal", "Food", "Country or City"],
     roundTime: 60,
@@ -216,6 +219,7 @@ function scheduleRoomCleanupIfEmpty(room) {
     const stillActive = Object.values(room.players).some(p => p.connected !== false);
     if (!stillActive) {
       clearRoomIntervals(room);
+      clearTimeout(room.classified?.timer);
       rooms.delete(room.code);
     }
   }, ROOM_IDLE_TTL_MS);
@@ -307,6 +311,7 @@ function serializeRoomState(room) {
 
 function broadcastRoomState(room) {
   io.to(room.code).emit('stateUpdate', serializeRoomState(room));
+  if (room.gameType==='classified') classified.sync(room);
 }
 
 function findPlayerInRoom(room, socketId) {
@@ -658,10 +663,21 @@ function normalizeCode(raw) {
   return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 }
 
+function seatId(token,fallback) {
+  return typeof token==='string' && /^[a-zA-Z0-9_-]{1,40}$/.test(token) && !(token in Object.prototype)
+    ? token : fallback;
+}
+
+function displayName(name) {
+  return typeof name==='string' && !/[<>]/.test(name) ? name.trim().slice(0,18) : '';
+}
+
 io.on('connection', (socket) => {
   let currentRoomCode = null;
 
   socket.on('createRoom', ({ name, token, gameType } = {}) => {
+    const cleanName=displayName(name);
+    if (!cleanName) return socket.emit('roomError','Enter your name to create a room.');
     const code = generateRoomCode(4);
     const room = createRoom(code, gameType);
     clearRoomCleanup(room);
@@ -670,8 +686,8 @@ io.on('connection', (socket) => {
     currentRoomCode = code;
     socket.join(code);
 
-    const playerToken = (token && typeof token === 'string' ? token : socket.id).slice(0, 40);
-    const cleanName = (name || 'Host').trim().slice(0, 18);
+    const playerToken = seatId(token,socket.id);
+    room.sessions.set(playerToken,randomUUID());
 
     room.players[playerToken] = {
       id: playerToken,
@@ -686,11 +702,11 @@ io.on('connection', (socket) => {
     };
     room.hostId = playerToken;
 
-    socket.emit('sessionReady', { roomCode: code, playerToken, name: cleanName });
+    socket.emit('sessionReady', { roomCode: code, playerToken, name: cleanName, session:room.sessions.get(playerToken) });
     broadcastRoomState(room);
   });
 
-  socket.on('joinGame', ({ roomCode, name, token, isReconnect = false } = {}) => {
+  socket.on('joinGame', ({ roomCode, name, token, session, isReconnect = false } = {}) => {
     const code = normalizeCode(roomCode);
     if (!code) return socket.emit('roomError', 'Enter a valid room code or create a new room.');
     const room = rooms.get(code);
@@ -699,9 +715,14 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const playerToken = (token && typeof token === 'string' ? token : socket.id).slice(0, 40);
+    const playerToken = seatId(token,socket.id);
+    const cleanName=displayName(name);
+    if (!cleanName) return socket.emit('roomError','Enter your name to join.');
+    if (room.players[playerToken] && (!session || room.sessions.get(playerToken)!==session)) {
+      return socket.emit('roomError','This seat is already in use. Rejoin from your original browser.');
+    }
     const activeCount = Object.values(room.players).filter(p => p.connected !== false).length;
-    if (!room.players[playerToken] && activeCount >= MAX_PLAYERS_PER_ROOM) {
+    if (!room.players[playerToken]?.connected && activeCount >= MAX_PLAYERS_PER_ROOM) {
       return socket.emit('roomError', `This room is full (${MAX_PLAYERS_PER_ROOM} players max).`);
     }
 
@@ -710,7 +731,7 @@ io.on('connection', (socket) => {
     currentRoomCode = code;
     socket.join(code);
 
-    const cleanName = (name || 'Player').trim().slice(0, 18);
+    if (!room.players[playerToken]) room.sessions.set(playerToken,randomUUID());
     if (room.players[playerToken]) {
       room.players[playerToken].socketId = socket.id;
       room.players[playerToken].connected = true;
@@ -735,19 +756,21 @@ io.on('connection', (socket) => {
       roomCode: code,
       playerToken,
       name: room.players[playerToken].name,
+      session:room.sessions.get(playerToken),
       verified: true
     });
     broadcastRoomState(room);
   });
 
-  socket.on('verifyRoomSession', ({ roomCode, token } = {}) => {
+  socket.on('verifyRoomSession', ({ roomCode, token, session } = {}) => {
     const code = normalizeCode(roomCode);
     const room = rooms.get(code);
     const playerToken = typeof token === 'string' ? token.slice(0, 40) : '';
-    if (!room || !playerToken || !room.players[playerToken]) {
+    if (!room || !playerToken || !room.players[playerToken] || !session || room.sessions.get(playerToken)!==session) {
       socket.emit('roomExpired', { roomCode: code, message: `Room "${code}" expired or your session is no longer active.` });
       return;
     }
+    clearRoomCleanup(room);
     currentRoomCode = code;
     socket.join(code);
     room.players[playerToken].socketId = socket.id;
@@ -756,6 +779,7 @@ io.on('connection', (socket) => {
       roomCode: code,
       playerToken,
       name: room.players[playerToken].name,
+      session:room.sessions.get(playerToken),
       verified: true
     });
     broadcastRoomState(room);
@@ -786,11 +810,30 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'LOBBY') return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
 
-    room.gameType = gameType === 'lone-wolf' ? 'lone-wolf' : 'lock-it-in';
+    if (!['classified','lone-wolf','lock-it-in'].includes(gameType)) return;
+    room.gameType = gameType;
     room.currentRound = 0;
     room.lwSuddenDeath = false;
     resetPlayersForNewMatch(room);
     broadcastRoomState(room);
+  });
+
+  socket.on('classifiedAction', payload => {
+    const room=rooms.get(currentRoomCode);
+    if (room?.gameType!=='classified' || !room.classified) return;
+    const found=findPlayerInRoom(room,socket.id);
+    if (found) classified.action(room,found.player,socket,payload);
+  });
+
+  socket.on('endRoom', () => {
+    const room=rooms.get(currentRoomCode);
+    if (!room || room.phase!=='LOBBY' || !ensureHost(room,socket,currentRoomCode)) return;
+    clearRoomCleanup(room);
+    clearRoomIntervals(room);
+    clearTimeout(room.classified?.timer);
+    rooms.delete(room.code);
+    io.to(room.code).emit('roomExpired',{roomCode:room.code,message:'The host closed this room.'});
+    io.in(room.code).socketsLeave(room.code);
   });
 
   socket.on('updateSettings', (payload = {}) => {
@@ -867,7 +910,7 @@ io.on('connection', (socket) => {
   socket.on('startRound', (payload = {}) => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (!room || Object.keys(room.players).length === 0) return;
+    if (!room || room.gameType==='classified' || Object.keys(room.players).length === 0) return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
     if (['COUNTDOWN', 'PLAYING', 'PICK_PROMPT', 'REVEAL'].includes(room.phase)) return;
 
@@ -1045,7 +1088,7 @@ io.on('connection', (socket) => {
   socket.on('backToLobby', () => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (!room) return;
+    if (!room || room.gameType==='classified') return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
 
     clearRoomIntervals(room);
@@ -1059,7 +1102,7 @@ io.on('connection', (socket) => {
   socket.on('resetScores', () => {
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (!room || room.phase === 'REVEAL' || (isKnockout(room) && room.phase !== 'LOBBY')) return;
+    if (!room || room.gameType==='classified' || room.phase === 'REVEAL' || (isKnockout(room) && room.phase !== 'LOBBY')) return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
 
     resetPlayersForNewMatch(room);
@@ -1083,6 +1126,7 @@ io.on('connection', (socket) => {
     // Keep the host even if they background/lock their screen; transfer only via transferHost.
     if (found.token !== room.hostId && room.phase === 'LOBBY') {
       delete room.players[found.token];
+      room.sessions.delete(found.token);
     }
 
     broadcastRoomState(room);
@@ -1090,11 +1134,13 @@ io.on('connection', (socket) => {
   });
 });
 
+module.exports = { io, server };
+
 if (previewFourward) {
   server.listen(3001, '127.0.0.1', () => {
     console.log('FourWard preview: http://127.0.0.1:3001/?game=fourward');
   });
-} else {
+} else if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   server.listen(PORT, () => {
     console.log(`Game server running at http://localhost:${PORT}`);

@@ -6,6 +6,7 @@
     "node": ">=20.0.0"
   },
   "scripts": {
+    "test:classified": "node --test classified/*.test.js",
     "start": "node server.js",
     "preview:fourward": "node server.js --fourward-preview"
   },

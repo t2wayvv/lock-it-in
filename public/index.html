@@ -291,8 +291,15 @@
     :root[data-theme="light"] .badge-chip { background:var(--surface-alt); border-color:var(--border); color:var(--text); }
     :root[data-theme="light"] #gameScreen .card,:root[data-theme="light"] .room-box,:root[data-theme="light"] .prompt-card,:root[data-theme="light"] .vote-item,:root[data-theme="light"] .rules-box { background:var(--surface); border-color:var(--border); }
     :root[data-theme="light"] .pill,:root[data-theme="light"] button.secondary { background:var(--pill); color:var(--text); }
-    #joinScreen > .game-picker { margin:10px 0 18px; }
-    #joinScreen > label { display:block; font-size:12px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+    #nameDialog { color:var(--text); background:var(--surface); width:min(390px,92vw); border:1px solid var(--border); border-radius:16px; padding:24px; box-shadow:var(--shadow); }
+    #nameDialog::backdrop { background:#05080dcc; backdrop-filter:blur(4px); }
+    #nameDialog h2 { margin:0 0 8px; }
+    #nameDialog label { display:block; margin-top:18px; }
+    #nameDialog input { font-size:16px; }
+    #nameDialog .name-actions { display:flex; gap:10px; margin-top:16px; }
+    #nameDialog .secondary { width:auto; }
+    #lobbyGameClassified { grid-column:1/-1; }
+    #classifiedView.hidden, #endRoom.hidden { display:none!important; }
     @media(max-width:520px) { .fourward-feature { min-height:210px; grid-template-columns:1fr; padding:22px; } .fourward-feature button { width:100%; margin-top:8px; } }
   </style>
 </head>
@@ -341,6 +348,14 @@
             <li><strong>Final Showdown:</strong> Lock in within 3 seconds. The first valid answer wins, even on a match. If neither answer counts, try again.</li>
             <li>Out of lives or joining Knockout mid-game? Watch the rest of the match and play in the next one.</li>
             <li><strong>Points Race:</strong> Highest score after the chosen number of rounds wins. Tied leaders share the win.</li>
+          </ul>
+        </div>
+        <div class="rules-box" style="grid-column:1/-1">
+          <h4>Classified</h4>
+          <ul>
+            <li>Teams take turns solving different cases in the same category. You have three guesses and no time limit.</li>
+            <li>Your Informant writes a one-word clue. Each extra clue allows another word and costs 20 of the 100 points.</li>
+            <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
           </ul>
         </div>
       </div>
@@ -440,37 +455,37 @@
 
     <div id="joinScreen" class="card">
       <h1>Lock It In Arcade</h1>
-      <p class="hint">4–15 players • Pick your game when creating a room, or join a friend's code.</p>
-      <label>Your Name</label>
-      <input id="nameInput" placeholder="Your name..." maxlength="18" />
+      <p class="hint">Play solo or share a room with friends. The host can switch games between matches.</p>
 
       <section class="fourward-feature">
         <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Four groups. Four missing letters. Three lives. Find the clues that connect the words.</p></div>
         <button type="button" onclick="window.location.href='/?game=fourward'">Play FourWard</button>
       </section>
 
-      <label style="margin-top:12px; display:block;">More Arcade Games · Multiplayer Rooms</label>
-      <div class="game-picker">
-        <button type="button" id="pickLockItIn" class="game-choice active" onclick="selectCreateGame('lock-it-in')">
-          Lock It In
-          <small>Letter categories, 8s lock-in, duplicates & vetoes</small>
-        </button>
-        <button type="button" id="pickLoneWolf" class="game-choice" onclick="selectCreateGame('lone-wolf')">
-          Lone Wolf <span class="dev-badge">In Dev</span>
-          <small>Fresh prompt each round, overlap & Knockout lives</small>
-        </button>
-      </div>
-
-      <div class="join-grid">
+      <h2>Multiplayer</h2>
+      <p class="hint">Lock It In · Lone Wolf · Classified</p>
+      <form class="join-grid" id="joinForm">
         <div>
-          <label>Room Code (to join)</label>
-          <input id="roomCodeInput" placeholder="e.g. K7M2" maxlength="6" style="text-transform: uppercase;" />
+          <label for="roomCodeInput">Room code</label>
+          <input id="roomCodeInput" placeholder="e.g. K7M2" maxlength="6" required autocomplete="off" style="text-transform: uppercase;" />
         </div>
-        <div style="display:flex; flex-direction:column; justify-content:flex-end;">
-          <button onclick="joinExistingRoom()">Join Room</button>
+        <div style="display:flex;flex-direction:column;justify-content:flex-end">
+          <button type="submit">Join Room</button>
         </div>
-      </div>
-      <button class="secondary" onclick="createNewRoom()" style="margin-top:12px;">Create New Room & Invite Link</button>
+      </form>
+      <button class="secondary" onclick="createNewRoom()" style="margin-top:12px;">Create New Room</button>
+      <dialog id="nameDialog" aria-labelledby="nameTitle">
+        <form id="nameForm">
+          <h2 id="nameTitle">What's your name?</h2>
+          <p id="nameContext" class="hint"></p>
+          <label for="nameInput">Display name</label>
+          <input id="nameInput" required maxlength="18" autocomplete="nickname" placeholder="Your name" autofocus />
+          <div class="name-actions">
+            <button type="button" class="secondary" id="nameCancel">Cancel</button>
+            <button type="submit" id="nameConfirm">Join Room</button>
+          </div>
+        </form>
+      </dialog>
       <div id="roomErrorMsg" class="error-text hidden"></div>
       <hr />
       <div class="rules-grid">
@@ -488,6 +503,14 @@
             <li>Earn <strong>10 points</strong> for an answer no one else picks.</li>
             <li>In Knockout, matches cost a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. In Points Race, the highest score wins.</li>
             <li>Watch out for ⚠️ <strong>Trap Prompts</strong>!</li>
+          </ul>
+        </div>
+        <div class="rules-box" style="grid-column:1/-1">
+          <h4>Classified</h4>
+          <ul>
+            <li>Teams take turns solving different cases in the same category. You have three guesses and no time limit.</li>
+            <li>Your Informant writes a one-word clue. Each extra clue allows another word and costs 20 of the 100 points.</li>
+            <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
           </ul>
         </div>
       </div>
@@ -516,9 +539,12 @@
           <button type="button" id="lobbyGameWolf" class="game-choice" onclick="switchGame('lone-wolf')">
             Lone Wolf <span class="dev-badge">In Dev</span> <small>Overlap prompts & Knockout</small>
           </button>
+          <button type="button" id="lobbyGameClassified" class="game-choice" onclick="switchGame('classified')">
+            Classified <small>Teams · Secret clues and forbidden words · 4–15 players</small>
+          </button>
         </div>
 
-        <h2>Lobby</h2>
+        <h2 id="lobbyTitle">Lobby</h2>
         <div id="playerList"></div>
 
         <div id="lockItInSettings">
@@ -566,6 +592,7 @@
           <p class="hint" style="margin-top:10px;">Host 👑 picks a fresh prompt before every round.</p>
         </div>
 
+        <div id="individualControls">
         <div id="letterPickWrap" class="host-only" style="margin-top:14px;">
           <label for="hostLetterSelect" class="hint">Round letter (optional):</label>
           <select id="hostLetterSelect" style="width:auto; margin-left:6px;">
@@ -575,6 +602,7 @@
         <button class="host-only" onclick="startRoundWithOptionalLetter()" style="margin-top:10px;">Start Game</button>
         <button class="secondary host-only" onclick="socket.emit('resetScores')">Reset All Scores & Lives</button>
 
+        </div>
         <div id="transferHostBox" class="host-only hidden" style="margin-top:12px;">
           <label style="font-size:13px; color:var(--muted);">Transfer Host Before Leaving</label>
           <div style="display:flex; gap:8px; margin-top:4px;">
@@ -584,6 +612,8 @@
         </div>
       </div>
 
+      <div id="classifiedView" class="hidden"></div>
+      <button class="secondary hidden host-only" id="endRoom">End room for everyone</button>
       <div id="pickPromptView" class="card hidden">
         <h2 id="pickPromptTitle">Pick Round Prompt</h2>
         <div id="hostPromptControls" class="host-only">
@@ -682,13 +712,30 @@
   <dialog id="lockShow" aria-labelledby="lsTitle" aria-describedby="lsNames lsDetail"></dialog>
   <script src="/lock-show.js"></script>
   <script src="/wolf-reveal.js"></script>
+  <script src="/classified/scenes.js"></script>
+  <script src="/classified/client.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
     let state = null;
+    let classifiedUI;
+    const classifiedView = document.getElementById('classifiedView');
+    function hideClassified() {
+      classifiedView.classList.add('hidden');
+      classifiedUI?.close();
+    }
+    socket.on('classifiedBoard', board => {
+      if (!joined || state?.gameType !== 'classified' || board.code !== activeRoomCode) return;
+      classifiedView.classList.remove('hidden');
+      classifiedUI ??= mountClassified(classifiedView,socket);
+      classifiedUI.board(board);
+    });
+    socket.on('classifiedNotice', message => classifiedUI?.notice(message));
+    document.getElementById('endRoom').onclick=()=>{
+      if (confirm('Close this room and disconnect everyone?')) socket.emit('endRoom');
+    };
     let joined = false;
     let activeRoomCode = '';
-    let createGameType = 'lock-it-in';
     let selectedWolfPlayer = '';
     let customPrompt = false;
     let lastHandKey = '';
@@ -793,12 +840,7 @@
     }
     syncThemeButton();
 
-    function selectCreateGame(type) {
-      createGameType = type;
-      document.getElementById('pickLockItIn').classList.toggle('active', type === 'lock-it-in');
-      document.getElementById('pickLoneWolf').classList.toggle('active', type === 'lone-wolf');
-    }
-
+    const roomSession = code => localStorage.getItem('arcade_session_'+code);
     function getRoomToken(code) {
       const key = `lockItIn_token_${code}`;
       let t = localStorage.getItem(key);
@@ -813,10 +855,11 @@
       window.history.replaceState({}, '', u.toString());
     }
 
-    const savedName = localStorage.getItem(STORAGE_NAME_KEY) || '';
-    if (savedName) document.getElementById('nameInput').value = savedName;
+    const nameDialog = document.getElementById('nameDialog');
+    const nameInput = document.getElementById('nameInput');
+    const roomInput = document.getElementById('roomCodeInput');
     const urlRoom = getUrlRoomCode();
-    if (urlRoom) document.getElementById('roomCodeInput').value = urlRoom;
+    if (urlRoom) roomInput.value = urlRoom;
 
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function unlockAudio() { if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); }
@@ -844,16 +887,44 @@
     }
 
     function showRoomError(msg) { const el = document.getElementById('roomErrorMsg'); el.innerText = msg; el.classList.remove('hidden'); }
-    function createNewRoom() {
-      const name = (document.getElementById('nameInput').value.trim() || 'Host');
-      socket.emit('createRoom', { name, token: getRoomToken('NEW'), gameType: createGameType });
+    function promptForName(code) {
+      document.getElementById('roomErrorMsg').classList.add('hidden');
+      document.getElementById('nameContext').textContent = code
+        ? 'Joining room ' + code + ' · This is how your friends will see you.'
+        : 'You’ll host the room and choose the first game.';
+      document.getElementById('nameConfirm').textContent = code ? 'Join Room' : 'Create Room';
+      nameDialog.dataset.code = code;
+      nameInput.value = localStorage.getItem(STORAGE_NAME_KEY) || '';
+      nameInput.setCustomValidity('');
+      nameDialog.showModal();
+      nameInput.focus();
+      nameInput.select();
     }
+    function createNewRoom() { promptForName(''); }
     function joinExistingRoom() {
-      const name = (document.getElementById('nameInput').value.trim() || 'Player');
-      const code = document.getElementById('roomCodeInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const code = roomInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!code) return showRoomError('Enter a room code first.');
-      socket.emit('joinGame', { roomCode: code, name, token: getRoomToken(code) });
+      promptForName(code);
     }
+    document.getElementById('joinForm').onsubmit = event => {
+      event.preventDefault();
+      joinExistingRoom();
+    };
+    document.getElementById('nameCancel').onclick = () => nameDialog.close();
+    nameInput.oninput = () => nameInput.setCustomValidity('');
+    document.getElementById('nameForm').onsubmit = event => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name || /[<>]/.test(name)) {
+        nameInput.setCustomValidity(name ? 'Leave out angle brackets.' : 'Enter a name to continue.');
+        nameInput.reportValidity();
+        return;
+      }
+      const code = nameDialog.dataset.code;
+      nameDialog.close();
+      if (code) socket.emit('joinGame', { roomCode:code, name, token:getRoomToken(code), session:roomSession(code) });
+      else socket.emit('createRoom', { name, token:getRoomToken('NEW') });
+    };
     function copyInviteLink() {
       const u = new URL(window.location.href); u.searchParams.set('room', activeRoomCode);
       navigator.clipboard?.writeText(u.toString()).catch(() => {}); alert(`Invite link copied:\n${u.toString()}`);
@@ -1340,14 +1411,16 @@
       } catch { prompt('Copy your result:', text); }
     }
     initFourward();
+    if (urlRoom && new URLSearchParams(location.search).get('game') !== 'fourward') promptForName(urlRoom);
 
     socket.on('connect', () => {
       setConnectionBadge('Connected', false);
       const codeToVerify = activeRoomCode || getUrlRoomCode();
       if (joined && codeToVerify) {
-        socket.emit('verifyRoomSession', {
-          roomCode: codeToVerify,
-          token: getRoomToken(codeToVerify)
+        socket.emit(state?.phase==='LOBBY' ? 'joinGame' : 'verifyRoomSession', {
+          roomCode: codeToVerify, isReconnect:true,
+          name: localStorage.getItem(STORAGE_NAME_KEY),
+          token: getRoomToken(codeToVerify), session:roomSession(codeToVerify)
         });
       }
     });
@@ -1367,7 +1440,11 @@
       wolfReveal.close();
       lockShow.close();
       joined = false;
+      hideClassified();
       state = null;
+      const cleanUrl = new URL(location.href);
+      cleanUrl.searchParams.delete('room');
+      history.replaceState({},'',cleanUrl);
       activeRoomCode = '';
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('gameScreen').setAttribute('data-is-host', 'false');
@@ -1379,8 +1456,13 @@
       showRoomError(message || 'Room session expired. Join or create a new room.');
     });
 
-    socket.on('roomError', showRoomError);
-    socket.on('sessionReady', ({ roomCode, playerToken, name }) => {
+    socket.on('roomError', message => {
+      if (joined) showHostNotice(message);
+      else showRoomError(message);
+    });
+    socket.on('sessionReady', ({ roomCode, playerToken, name, session }) => {
+      localStorage.setItem('arcade_session_'+roomCode, session);
+      if (nameDialog.open) nameDialog.close();
       activeRoomCode = roomCode;
       localStorage.setItem(`lockItIn_token_${roomCode}`, playerToken);
       localStorage.setItem(STORAGE_NAME_KEY, name);
@@ -1619,8 +1701,11 @@
       gameScreen.setAttribute('data-is-host', isHost ? 'true' : 'false');
 
       document.getElementById('gameBadge').classList.remove('hidden');
-      document.getElementById('gameBadge').innerText = state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
-      document.getElementById('roundBadge').classList.toggle('hidden', state.phase === 'LOBBY');
+      const teamGame = state.gameType === 'classified';
+      if (!teamGame && previous?.gameType==='classified') hideClassified();
+      document.getElementById('endRoom').classList.toggle('hidden',state.phase!=='LOBBY' || !isHost);
+      document.getElementById('gameBadge').innerText = teamGame ? 'Classified' : state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
+      document.getElementById('roundBadge').classList.toggle('hidden', teamGame || state.phase === 'LOBBY');
       document.getElementById('roundBadge').innerText = duel ? duelTitle : state.lwSuddenDeath
         ? '⚡ Sudden Death'
         : `Round ${state.currentRound}${state.gameType === 'lock-it-in' ? ` / ${state.totalRounds}` : ''}`;
@@ -1642,6 +1727,10 @@
         const hostPlayer = state.hostId ? state.players[state.hostId] : null;
         const hostAwayText = hostPlayer && hostPlayer.connected === false ? ' (away)' : '';
         document.getElementById('lobbyHostCaption').innerText = `Host: ${state.hostName || '---'}${hostAwayText}${isHost ? ' (You)' : ''}`;
+        document.getElementById('lobbyTitle').classList.toggle('hidden',teamGame);
+        document.getElementById('lobbyGameClassified').classList.toggle('active',teamGame);
+        document.getElementById('individualControls').classList.toggle('hidden',teamGame);
+        document.getElementById('playerList').classList.toggle('hidden',teamGame);
         document.getElementById('lobbyGameLock').classList.toggle('active', state.gameType === 'lock-it-in');
         document.getElementById('lobbyGameWolf').classList.toggle('active', state.gameType === 'lone-wolf');
         document.getElementById('lockItInSettings').classList.toggle('hidden', state.gameType !== 'lock-it-in');
@@ -1764,9 +1853,17 @@
             if (!lockedIn && prevPhase !== 'PLAYING') field.focus();
           }
           if (isPlayerPrompt) {
-            document.getElementById('wolfPlayerPicker').innerHTML = contenders.map(p =>
-              `<button type="button" class="player-pick-btn ${selectedWolfPlayer === p.name ? 'selected' : ''}" onclick="selectedWolfPlayer='${p.name.replace(/'/g, "\\'")}'; socket.emit('submitLoneWolfAnswer', { answer: selectedWolfPlayer, lock: false });">${p.name}</button>`
-            ).join('');
+            document.getElementById('wolfPlayerPicker').replaceChildren(...contenders.map(p => {
+              const pick = document.createElement('button');
+              pick.type = 'button';
+              pick.className = 'player-pick-btn' + (selectedWolfPlayer === p.name ? ' selected' : '');
+              pick.textContent = p.name;
+              pick.onclick = () => {
+                selectedWolfPlayer = p.name;
+                socket.emit('submitLoneWolfAnswer', { answer:selectedWolfPlayer, lock:false });
+              };
+              return pick;
+            }));
           }
         }
       }

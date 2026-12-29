@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <title>Classified · Lock It In Arcade</title>
+  <style>body{margin:0;background:#0e1212}</style>
+</head>
+<body>
+  <div id="preview"></div>
+  <script src="scenes.js"></script>
+  <script src="words.js"></script>
+  <script src="client.js"></script>
+  <script>
+    const params=new URLSearchParams(location.search);
+    if (params.has('preview')) mountClassified(document.getElementById('preview'),null);
+    else location.replace('/'+(params.has('room')?'?room='+encodeURIComponent(params.get('room')):''));
+  </script>
+</body>
+</html>
