@@ -64,12 +64,12 @@ const wolfReveal = (() => {
             <circle cx="-139" cy="-87" r="2"/><circle cx="185" cy="-44" r="2"/>
             <circle cx="133" cy="-104" r="1.5"/><circle cx="-151" cy="5" r="2"/>
           </g>
-          <path class="wr-bolt" fill="#fff" d="M-109 -140L-158 -49L-136 -57L-181 36L-109 -73L-136 -64Z M147 -130L105 -34L130 -44L96 42L157 -68L129 -57Z"/>
         </g>
         <path fill="#202c48" d="M43 235L130 133L179 190L266 130L312 177L366 121L443 236L240 272Z"/>
         <path fill="#9baac9" d="M99 169L130 133L151 158L130 148L121 167L120 155Z M334 154L366 121L391 159L366 138L356 157L355 143Z"/>
         <use href="#wr-forest"/><use href="#wr-forest" transform="translate(480 0) scale(-1 1)"/>
         <path fill="#090e1e" d="M30 245Q240 191 450 245Q240 315 30 245Z"/>
+        <g class="wr-original">
         <g class="wr-pack">
           <use href="#wr-wolf" transform="translate(130 192) scale(.52)"/>
           <use href="#wr-wolf" transform="translate(350 192) scale(.52)"/>
@@ -94,6 +94,8 @@ const wolfReveal = (() => {
             <g fill="#ffe89c"><circle cy="-123" r="6"/><circle cx="-58" cy="-107" r="5"/><circle cx="58" cy="-107" r="5"/></g>
           </g>
         </g>
+        </g>
+        <svg width="480" height="300" overflow="hidden" class="wr-variant"></svg>
       </svg>
       <h2 class="wr-title" id="wrTitle"></h2>
       <div class="wr-detail" id="wrDetail"></div>
@@ -102,11 +104,39 @@ const wolfReveal = (() => {
       <div class="wr-track" aria-hidden="true"><div></div></div>
     </div>`;
 
-  const notes = {
-    safe: [392,494,587], hit: [294,196], wipeout: [196,147,98],
-    caught: [330,220,110], multiple: [330,220,147,110], empty: [220,147,98],
-    sudden: [147,220,294,440], winner: [392,494,587,784,988]
-  };
+  // Short sweeps and impacts, scheduled relative to the action in each scene.
+  function effects(kind,variant,rare) {
+    const sweep=(delay,from,to,length=.32,type='sine')=>playTone(from,length,type,delay,to);
+    const thud=t=>sweep(t,145,35,.29,'triangle');
+    const cracks=(n,t,gap)=>{for(let i=0;i<n;i++) sweep(t+i*gap,810+i*60,112,.095,'triangle');};
+    switch(kind+variant) {
+      case 'safe0': sweep(.42,294,583,1.15); break;
+      case 'safe1': for(let i=0;i<7;i++) thud(.26+i*.31); break;
+      case 'safe2': [.35,.67,1].forEach(thud); sweep(1.37,480,1180); break;
+      case 'hit0': thud(.4); cracks(3,.68,.06); break;
+      case 'hit1': for(let i=0;i<3;i++) sweep(.43+i*.115,1400,130,.18,'triangle'); break;
+      case 'hit2': sweep(.24,680,1690,.85); cracks(4,1.1,.07); break;
+      case 'wipeout0': [.3,.56,.82].forEach(thud); cracks(3,.33,.26); break;
+      case 'wipeout1': sweep(.35,230,41,1.62,'triangle'); [.98,1.24,1.49].forEach(thud); break;
+      case 'wipeout2': sweep(.11,850,98,.94); thud(1.04); sweep(1.06,82,30,.97); break;
+      case 'caught0': sweep(.45,510,190,.25); cracks(2,.68,.04); thud(.7); break;
+      case 'caught1': cracks(3,.3,.11); sweep(.84,430,90,.63); sweep(1.46,250,592,.16); break;
+      case 'caught2': sweep(.28,180,780,1.58); sweep(1.44,450,1800,.76); break;
+      case 'multiple0': sweep(.24,560,95,.52); thud(.76); sweep(.88,158,560,.55); break;
+      case 'multiple1': cracks(3,.79,.055); sweep(.9,520,45,.94); break;
+      case 'multiple2': cracks(5,.6,.19); thud(1.48); break;
+      case 'sudden0': cracks(3,.52,.06); sweep(.59,90,35,.92,'triangle'); break;
+      case 'sudden1': cracks(6,.25,.38); break;
+      case 'sudden2': sweep(.1,160,509,1.2); sweep(1.4,508,125,1.22); break;
+      case 'winner0': sweep(.37,1030,550,.45); sweep(.83,540,1210,1.1); break;
+      case 'winner1': thud(.68); thud(1.37); sweep(1.78,290,1180,1.29); break;
+      case 'winner2': sweep(0,120,680,.93); sweep(.95,1360,1350,1.7); break;
+      case 'empty0': sweep(.16,183,36,2); break;
+      case 'empty1': sweep(.21,510,770,.85); sweep(1.12,770,297,1.24); break;
+      case 'empty2': [.61,1.05,1.49].forEach(thud); break;
+    }
+    if (rare) sweep(1.8,760,1900,.79);
+  }
 
   function show(state) {
     const reveal = state.lwReveal;
@@ -114,7 +144,7 @@ const wolfReveal = (() => {
       if (dialog.open) dialog.close();
       return;
     }
-    const { kind, winner, remaining, losses, duration, startedAt, elapsed } = reveal;
+    const { kind, variant=0, rare=false, winner, remaining, losses, duration, startedAt, elapsed } = reveal;
     if (dialog.open && dialog.dataset.start === String(startedAt)) return;
     const caught = losses.filter(p => p.out);
     const [title, detail] = {
@@ -155,43 +185,46 @@ const wolfReveal = (() => {
       list.append(chip);
     }
 
+    const scene=WolfScenes.build(kind,variant,rare,motion);
+    find('.wr-original').style.display=scene.art?'none':'';
+    find('.wr-variant').innerHTML=scene.art+(motion?scene.comet:'');
+    dialog.dataset.variant=variant;
     const howl = kind === 'safe' || kind === 'winner';
     find('.wr-howl').style.display = howl && motion ? '' : 'none';
-    const trapped = ['caught','multiple','empty'].includes(kind);
+    const trapped = kind==='caught';
     find('.wr-crown').style.display = kind === 'winner' ? '' : 'none';
     find('.wr-trap').style.display = trapped ? '' : 'none';
-    find('.wr-bolt').style.display = kind === 'sudden' ? '' : 'none';
-    find('.wr-pack').style.display = ['safe','multiple','wipeout'].includes(kind) ? '' : 'none';
+    find('.wr-pack').style.display = kind==='safe' ? '' : 'none';
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
 
     // Seek each animation to the server's timeline when joining mid-reveal.
     if (motion) {
-      const move = (node, frames, ms, delay = 0, easing = 'ease-out') => {
-        const animation = node.animate(frames, { duration:ms, delay, easing, fill:'both' });
+      const move = (node, frames, ms, delay = 0, easing = 'ease-out', iterations = 1) => {
+        const animation = node.animate(frames, { duration:ms, delay, easing, iterations, fill:'both' });
         animation.currentTime = elapsed;
       };
       move(find('.wr-track div'), { transform:['scaleX(1)','scaleX(0)'] }, duration, 0, 'linear');
       move(find('.wr-orb'), { transform:['translateY(45px) scale(.8)','translateY(0) scale(1)'] }, 650);
       move(find('.wr-stars'), { opacity:[.3,1,.6,1], transform:['scale(.86)','scale(1.09)'] }, duration);
       move(find('.wr-title'), { transform:['scale(.7)','scale(1.05)','scale(1)'], opacity:[0,1,1] }, 410);
-      move(find('.wr-face'), { transform:['scale(.68)','scale(1.06)','scale(1)'] }, 440);
-      if (howl) {
-        move(find('.wr-howl'), { opacity:[0,1,1,0], transform:['scaleY(.5)','scaleY(1)','scaleY(1)','scaleY(.5)'] }, 920, 460);
+      for (const {id,frames,ms,delay,easing,iterations} of scene.motions) {
+        move(find('.'+id),frames,ms,delay,easing,iterations);
       }
-      if (kind === 'winner') {
-        move(find('.wr-crown'), { transform:['translateY(-110px)','translateY(5px)','translateY(-6px)','translateY(0)'], opacity:[0,1,1,1] }, 780, 370);
-      } else if (trapped) {
-        move(find('.wr-upper'), { transform:['translateY(-160px)','translateY(0)'], opacity:[0,1] }, 240, 460, 'ease-in');
-        move(find('.wr-lower'), { transform:['translateY(100px)','translateY(0)'], opacity:[0,1] }, 240, 460, 'ease-in');
-        move(find('.wr-scene'), { translate:['0','-6px','5px','-3px','0'] }, 240, 700);
-        if (kind === 'multiple') move(find('.wr-pack'), { opacity:[1,0] }, 540, 700);
-      } else if (kind === 'sudden') {
-        move(find('.wr-bolt'), { opacity:[0,1,.35,1,.7] }, 950);
-      } else if (kind === 'safe') {
-        move(find('.wr-pack'), { transform:['translateY(30px)','translateY(0)'], opacity:[0,1] }, 420, 180);
-      } else {
-        move(find('.wr-scene'), { translate:['0','0 8px','0'] }, 300, 450);
+      if (!scene.art) {
+        move(find('.wr-face'), { transform:['scale(.68)','scale(1.06)','scale(1)'] }, 440);
+        if (howl) {
+          move(find('.wr-howl'), { opacity:[0,1,1,0], transform:['scaleY(.5)','scaleY(1)','scaleY(1)','scaleY(.5)'] }, 920, 460);
+        }
+        if (kind === 'winner') {
+          move(find('.wr-crown'), { transform:['translateY(-110px)','translateY(5px)','translateY(-6px)','translateY(0)'], opacity:[0,1,1,1] }, 780, 370);
+        } else if (trapped) {
+          move(find('.wr-upper'), { transform:['translateY(-160px)','translateY(0)'], opacity:[0,1] }, 240, 460, 'ease-in');
+          move(find('.wr-lower'), { transform:['translateY(100px)','translateY(0)'], opacity:[0,1] }, 240, 460, 'ease-in');
+          move(find('.wr-scene'), { translate:['0','-6px','5px','-3px','0'] }, 240, 700);
+        } else {
+          move(find('.wr-pack'), { transform:['translateY(30px)','translateY(0)'], opacity:[0,1] }, 420, 180);
+        }
       }
       list.querySelectorAll('b').forEach((icon, i) => {
         const delay = 290 + i * 32;
@@ -200,7 +233,7 @@ const wolfReveal = (() => {
       });
     }
     if (elapsed < 200 && !document.hidden) {
-      notes[kind].forEach((frequency, index) => playTone(frequency, .48, 'triangle', .12 + index * .15));
+      effects(kind,variant,rare);
     }
   }
 

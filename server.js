@@ -1,5 +1,6 @@
 const { prompts: wolfPrompts, categoryNames: wolfCategories } = require('./lone-wolf-prompts');
 const lockResults = require('./lock-results');
+const wolfScenes = require('./public/wolf-scenes');
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -544,6 +545,7 @@ function revealKnockoutRound(room, contenders, nextPhase) {
 
   const duration = kind === 'winner' ? 4000 : 3000;
   room.lwReveal = {
+    ...wolfScenes.draw(room,kind),
     kind, duration, startedAt: Date.now(), remaining,
     winner: room.players[room.lwWinnerId]?.name,
     losses: losses.map(p => ({ name: p.name, out: p.eliminated }))
