@@ -291,6 +291,20 @@
     :root[data-theme="light"] .badge-chip { background:var(--surface-alt); border-color:var(--border); color:var(--text); }
     :root[data-theme="light"] #gameScreen .card,:root[data-theme="light"] .room-box,:root[data-theme="light"] .prompt-card,:root[data-theme="light"] .vote-item,:root[data-theme="light"] .rules-box { background:var(--surface); border-color:var(--border); }
     :root[data-theme="light"] .pill,:root[data-theme="light"] button.secondary { background:var(--pill); color:var(--text); }
+    #votingList .wolf-penalty {
+      --flag:#ac1938;
+      background:linear-gradient(#fb46641c,#fb46641c),var(--surface);
+      border:1px solid #e64a67;
+      border-left:5px solid #fa4566;
+    }
+    #votingList .wolf-penalty.wolf-missed {
+      --flag:#884705;
+      background:linear-gradient(#ffab2615,#ffab2615),var(--surface);
+      border-color:#d9942d;
+    }
+    .wolf-penalty .badge-pts { color:white; background:var(--flag); font-weight:850; padding:6px 9px; }
+    .wolf-penalty .vote-controls { margin-left:auto; }
+    .wolf-penalty .wolf-answer { font-weight:750; overflow-wrap:anywhere; }
     #nameDialog { color:var(--text); background:var(--surface); width:min(390px,92vw); border:1px solid var(--border); border-radius:16px; padding:24px; box-shadow:var(--shadow); }
     #nameDialog::backdrop { background:#05080dcc; backdrop-filter:blur(4px); }
     #nameDialog h2 { margin:0 0 8px; }
@@ -1882,19 +1896,26 @@
           const fastest = duel?.showdown && state.lwLockOrder.find(id =>
             contenders.some(p => p.id === id) && state.lwAnswers[id] && !state.lwRejected[id]);
           document.getElementById('votingList').innerHTML = contenders.map(p => {
-            const ans = state.lwAnswers[p.id] || '(blank)';
+            const ans = state.lwAnswers[p.id] || '';
             const g = state.lwGroups[p.id] || '';
-            const rej = !!state.lwRejected[p.id] || !state.lwAnswers[p.id];
+            const rej = !!state.lwRejected[p.id] || !ans;
             const isUnique = duel?.showdown ? p.id === fastest : !rej && g && grpCounts[g] === 1;
-            const verdict = duel?.showdown ? (rej ? 'OUT' : isUnique ? 'FIRST VALID' : 'LATER')
-              : isUnique ? 'UNIQUE' : 'MATCH/OUT';
+            const reason = !ans ? 'NO ANSWER' : rej ? 'REJECTED'
+              : duel?.showdown ? 'LATER' : `MATCH ×${grpCounts[g]}`;
+            const verdict = isUnique ? (duel?.showdown ? 'FIRST VALID' : 'UNIQUE')
+              : `${reason} · ${knockout ? '−1 LIFE' : '0 PTS'}`;
+            const penalty = isUnique ? '' : rej ? 'wolf-penalty wolf-missed' : 'wolf-penalty';
             const vetoes = (state.vetoes && state.vetoes[p.id]) ? state.vetoes[p.id] : [];
             const iVetoed = vetoes.includes(myToken);
             const vetoBtn = (!watching && !isHost && p.id !== myToken && !rej)
               ? `<button class="veto-btn" onclick="socket.emit('toggleVeto', { targetId: '${p.id}' })">${iVetoed ? 'Vetoed' : 'Veto'} (${vetoes.length}/${state.vetoThreshold})</button>` : '';
             const hostBtn = (isHost && state.lwAnswers[p.id])
               ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>` : '';
-            return `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>${livesBadge(p)}${p.connected === false ? ' (offline)' : ''}: <span>${ans}</span></div><div class="vote-controls"><span class="badge-pts ${isUnique ? '' : 'zero'}">${verdict}</span>${hostBtn}${vetoBtn}</div></div>`;
+            return `<div class="vote-item ${penalty}">
+              <div><strong>${escapeHtml(p.name)}</strong>${livesBadge(p)}${p.connected === false ? ' (offline)' : ''}
+                ${ans ? `<div class="wolf-answer">${escapeHtml(ans)}</div>` : ''}</div>
+              <div class="vote-controls"><span class="badge-pts">${verdict}</span>${hostBtn}${vetoBtn}</div>
+            </div>`;
           }).join('');
           return;
         }
