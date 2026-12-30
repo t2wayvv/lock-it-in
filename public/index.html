@@ -355,7 +355,7 @@
         <div class="rules-box">
           <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
           <ul>
-            <li>Host picks a prompt each round. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
+            <li>Choose host-picked prompts or Blind Random to reveal the question to everyone after the countdown. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
             <li>Each unique, accepted answer earns <strong>10 points</strong>.</li>
             <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. If the last wolves go out together, they get one life each.</li>
             <li><strong>Sudden death:</strong> Two wolves on one life get 5, then 3, then 2 seconds. Only free-text prompts are allowed.</li>
@@ -603,7 +603,36 @@
               <input id="lwRoundsInput" type="number" min="1" max="30" value="8" onchange="saveSettings()" />
             </div>
           </div>
-          <p class="hint" style="margin-top:10px;">Host 👑 picks a fresh prompt before every round.</p>
+          <label for="lwDraw">Prompt selection</label>
+          <select id="lwDraw" onchange="saveSettings()">
+            <option value="manual">Host picks</option>
+            <option value="blind">Blind Random</option>
+          </select>
+          <div id="lwBlindSettings" class="hidden">
+            <div class="grid-2">
+              <div>
+                <label for="lwRandomCategory">Category</label>
+                <select id="lwRandomCategory" onchange="saveSettings()"></select>
+              </div>
+              <div id="lwTrapWrap">
+                <label for="lwTrapInterval">Trap frequency</label>
+                <select id="lwTrapInterval" onchange="saveSettings()">
+                  <option value="0">Off</option>
+                  <option value="6">About 1 in 6</option>
+                  <option value="4" selected>About 1 in 4</option>
+                  <option value="3">About 1 in 3</option>
+                </select>
+              </div>
+              <div id="lwPlayerWrap">
+                <label for="lwIncludePlayers">Player picker prompts</label>
+                <select id="lwIncludePlayers" onchange="saveSettings()">
+                  <option value="yes">Include</option>
+                  <option value="no">Exclude</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <p class="hint" id="lwDrawHint" style="margin-top:10px;"></p>
         </div>
 
         <div id="individualControls">
@@ -1499,12 +1528,43 @@
       socket.emit('updateSettings', {
         categories,
         roundTime: Number(document.getElementById('timerInput').value) || 60,
-        totalRounds: Number(document.getElementById('roundsInput').value) || 5,
+        totalRounds: Number(document.getElementById(state.gameType === 'lone-wolf' ? 'lwRoundsInput' : 'roundsInput').value) || 5,
+        lwBlind: document.getElementById('lwDraw').value === 'blind',
+        lwRandomCategory: document.getElementById('lwRandomCategory').value,
+        lwTrapInterval: Number(document.getElementById('lwTrapInterval').value),
+        lwIncludePlayers: document.getElementById('lwIncludePlayers').value === 'yes',
         allowedLetters: overrideLetters || state.allowedLetters,
         lwMode: document.getElementById('lwModeSelect').value,
         lwStartingLives: Number(document.getElementById('lwLivesInput').value) || 3,
         lwRoundTime: Number(document.getElementById('lwTimerInput').value) || 6
       });
+    }
+    function renderWolfDrawSettings(isHost) {
+      const field = id => document.getElementById(id);
+      const category = state.lwRandomCategory;
+      const mixed = !category || state.lwTrapCategories.includes(category);
+      const playerChoice = !category || category === 'Pop culture';
+      const menu = field('lwRandomCategory');
+      if (!menu.options.length) {
+        menu.replaceChildren(new Option('All categories', ''),
+          ...state.lwRandomCategories.map(name => new Option(name, name)));
+      }
+      menu.value = category;
+      field('lwDraw').value = state.lwBlind ? 'blind' : 'manual';
+      field('lwTrapInterval').value = String(state.lwTrapInterval);
+      field('lwIncludePlayers').value = state.lwIncludePlayers ? 'yes' : 'no';
+      for (const id of ['lwDraw','lwRandomCategory','lwTrapInterval','lwIncludePlayers']) field(id).disabled = !isHost;
+      field('lwBlindSettings').classList.toggle('hidden', !state.lwBlind);
+      field('lwTrapWrap').classList.toggle('hidden', !mixed);
+      field('lwPlayerWrap').classList.toggle('hidden', !playerChoice);
+      let hint = 'The host chooses a question before each round.';
+      if (state.lwBlind) {
+        hint = 'Everyone sees the question together after the countdown.';
+        if (mixed && state.lwTrapInterval) hint += ' Traps never come back to back.';
+        if (category === 'Traps') hint += ' Every regular round is a trap.';
+        if (state.lwMode === 'knockout') hint += ' Sudden death uses regular text questions only.';
+      }
+      field('lwDrawHint').textContent = hint;
     }
     function addBlankCategory() {
       if (!state || state.hostId !== getRoomToken(activeRoomCode)) return;
@@ -1775,6 +1835,7 @@
             `<div class="pill" style="display:block; margin:6px 0;">${c}</div>`
           ).join('');
         }
+        renderWolfDrawSettings(isHost);
         document.getElementById('lwModeSelect').value = state.lwMode;
         document.getElementById('lwTimerInput').value = state.lwRoundTime;
         document.getElementById('lwLivesInput').value = state.lwStartingLives;
@@ -1822,7 +1883,7 @@
 
       if (state.phase === 'COUNTDOWN') {
         document.getElementById('countdownView').classList.remove('hidden');
-        document.getElementById('countdownHint').textContent = duel ? duelTitle : 'GET READY';
+        document.getElementById('countdownHint').textContent = duel ? duelTitle : state.gameType === 'lone-wolf' && state.lwBlind ? 'BLIND RANDOM · GET READY' : 'GET READY';
         document.getElementById('countdownLetter').innerText = duel ? duel.seconds + 's' : state.currentLetter;
         document.getElementById('countdownNum').innerText = state.countdownLeft;
       }
@@ -1990,7 +2051,7 @@
           boardPodium.innerHTML = renderPodium(leaders);
         }
         document.getElementById('scoreList').innerHTML = standings;
-        document.getElementById('nextRoundBtn').innerText = state.gameType === 'lone-wolf' ? 'Pick Next Prompt' : 'Next Round';
+        document.getElementById('nextRoundBtn').innerText = state.gameType === 'lone-wolf' && !state.lwBlind ? 'Pick Next Prompt' : 'Next Round';
       }
 
       if (state.phase === 'GAMEOVER') {

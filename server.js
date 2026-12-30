@@ -106,7 +106,7 @@ function shuffleArray(items) {
 }
 
 const DUEL_SECONDS = [5, 3, 2, 3];
-const duelPrompts = wolfPrompts.filter(p => p.type === 'text' && !p.trap);
+const { drawBlindPrompt, trapCategories, duelPool: duelPrompts } = require('./wolf-random');
 const duelCategories = wolfCategories.filter(name =>
   duelPrompts.some(p => p.category === name || p.topic === name));
 
@@ -167,6 +167,10 @@ function createRoom(code, gameType = 'lock-it-in') {
     lwMode: 'knockout',
     lwStartingLives: 3,
     lwRoundTime: 6,
+    lwBlind: false,
+    lwRandomCategory: '',
+    lwTrapInterval: 4,
+    lwIncludePlayers: true,
     lwPrompt: 'Name your favourite person here',
     lwPromptType: 'player',
     lwTrapPrompt: false,
@@ -254,6 +258,7 @@ function connectedContenders(room) {
 }
 
 function serializeRoomState(room) {
+  const hiddenPrompt = room.gameType === 'lone-wolf' && room.lwBlind && ['LOBBY','COUNTDOWN'].includes(room.phase);
   const activePlayers = connectedContenders(room);
   const lockedCount = activePlayers.filter(p => !!room.lwLocked[p.id]).length;
   const hostPlayer = room.hostId ? room.players[room.hostId] : null;
@@ -288,13 +293,19 @@ function serializeRoomState(room) {
     lwMode: room.lwMode,
     lwStartingLives: room.lwStartingLives,
     lwRoundTime: room.lwRoundTime,
-    lwPrompt: room.lwPrompt,
-    lwPromptType: room.lwPromptType,
-    lwTrapPrompt: room.lwTrapPrompt,
+    lwBlind: room.lwBlind,
+    lwRandomCategory: room.lwRandomCategory,
+    lwTrapInterval: room.lwTrapInterval,
+    lwIncludePlayers: room.lwIncludePlayers,
+    lwRandomCategories: room.phase === 'LOBBY' ? wolfCategories : undefined,
+    lwTrapCategories: room.phase === 'LOBBY' ? trapCategories : undefined,
+    lwPrompt: hiddenPrompt ? '' : room.lwPrompt,
+    lwPromptType: hiddenPrompt ? null : room.lwPromptType,
+    lwTrapPrompt: hiddenPrompt ? false : room.lwTrapPrompt,
     lwCategory: room.lwCategory,
     lwDuel: room.lwDuel,
     lwCategories: room.phase === 'PICK_PROMPT' ? (room.lwDuel ? duelCategories : wolfCategories) : undefined,
-    lwPromptHand: room.lwPromptHand,
+    lwPromptHand: room.lwBlind ? [] : room.lwPromptHand,
     lwAnswers: room.lwDuel && room.phase === 'PLAYING' ? {} : room.lwAnswers,
     lwLockOrder: room.lwDuel && ['PLAYING', 'VOTING'].includes(room.phase) ? room.lwLockOrder : [],
     lwLockedCount: lockedCount,
@@ -398,6 +409,8 @@ function beginPlayingPhase(room) {
   room.stoppedBy = null;
 
   if (room.gameType === 'lone-wolf') {
+    // Draw only after the countdown. Even the host gets the first look in PLAYING.
+    if (room.lwBlind) drawBlindPrompt(room);
     room.timeLeft = room.lwDuel?.seconds ?? room.lwRoundTime;
     room.lwLockOrder = [];
     room.lwAnswers = {};
@@ -858,6 +871,12 @@ io.on('connection', (socket) => {
       room.allowedLetters = allowedLetters.filter(l => FULL_ALPHABET.includes(l));
     }
 
+    if (typeof payload.lwBlind === 'boolean') room.lwBlind = payload.lwBlind;
+    if (payload.lwRandomCategory === '' || wolfCategories.includes(payload.lwRandomCategory)) {
+      room.lwRandomCategory = payload.lwRandomCategory;
+    }
+    if ([0, 3, 4, 6].includes(payload.lwTrapInterval)) room.lwTrapInterval = payload.lwTrapInterval;
+    if (typeof payload.lwIncludePlayers === 'boolean') room.lwIncludePlayers = payload.lwIncludePlayers;
     if (lwMode === 'knockout' || lwMode === 'points') room.lwMode = lwMode;
     if (lwStartingLives >= 1 && lwStartingLives <= 5) {
       room.lwStartingLives = Number(lwStartingLives);
@@ -915,6 +934,7 @@ io.on('connection', (socket) => {
     if (!room || room.gameType==='classified' || Object.keys(room.players).length === 0) return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
     if (['COUNTDOWN', 'PLAYING', 'PICK_PROMPT', 'REVEAL'].includes(room.phase)) return;
+    if (room.gameType === 'lone-wolf' && room.lwBlind && room.phase === 'VOTING') return;
 
     const isFreshMatch = room.phase === 'LOBBY' || room.phase === 'GAMEOVER';
     if (isFreshMatch) {
@@ -938,6 +958,10 @@ io.on('connection', (socket) => {
 
     if (room.gameType === 'lone-wolf') {
       updateDuel(room);
+      if (room.lwBlind) {
+        room.currentLetter = '🐺';
+        return launchCountdown(room);
+      }
       room.lwPromptHand = drawPromptHand(room, 6);
       room.phase = 'PICK_PROMPT';
       clearRoomIntervals(room);
