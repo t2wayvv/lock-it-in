@@ -355,11 +355,13 @@
       </div>
       <div class="rules-grid">
         <div class="rules-box">
-          <h4>Lock It In</h4>
+          <h4>Sniper</h4>
           <ul>
-            <li>A random letter drops—fill every category with a word starting with that letter.</li>
-            <li>Finish first? Hit <strong>LOCK IT IN!</strong> to trigger an <strong>8s countdown</strong> for everyone else.</li>
-            <li><strong>10 pts</strong> for unique answers, <strong>5 pts</strong> for matches, <strong>0</strong> if blank or vetoed.</li>
+            <li>Play with 4–10 players. You each start with two lives. Last player standing wins.</li>
+            <li>Secretly choose <strong>Fire</strong> or <strong>Direct Shield</strong> and pick a target. Shield the player who fires at you to send their shot back.</li>
+            <li><strong>Shield All</strong> blocks every shot. You have two uses and must skip a round between them.</li>
+            <li>In <strong>Last Breath</strong>, name a shooter within five seconds to send the shot back. A miss costs a life.</li>
+            <li>In the final two, Fire beats Bait, Bait beats Direct Shield, and Direct Shield beats Fire.</li>
           </ul>
         </div>
         <div class="rules-box">
@@ -374,12 +376,28 @@
             <li><strong>Points Race:</strong> Highest score after the chosen number of rounds wins. Tied leaders share the win.</li>
           </ul>
         </div>
-        <div class="rules-box" style="grid-column:1/-1">
+        <div class="rules-box">
+          <h4>Lock It In</h4>
+          <ul>
+            <li>A random letter drops—fill every category with a word starting with that letter.</li>
+            <li>Finish first? Hit <strong>LOCK IT IN!</strong> to trigger an <strong>8s countdown</strong> for everyone else.</li>
+            <li><strong>10 pts</strong> for unique answers, <strong>5 pts</strong> for matches, <strong>0</strong> if blank or vetoed.</li>
+          </ul>
+        </div>
+        <div class="rules-box">
           <h4>Classified</h4>
           <ul>
             <li>Each team gets five different categories. You have three guesses per case and no time limit.</li>
             <li>Each case has one clue. Round 1 allows one word. Rounds 2–5 allow up to two. The category appears with the clue from round 2 onward. The captain can add one extra forbidden word after that reveal.</li>
             <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
+          </ul>
+        </div>
+        <div class="rules-box" style="grid-column:1/-1">
+          <h4>FourWard</h4>
+          <ul>
+            <li>Choose a linker and four matching words. Four of the eight linkers are decoys.</li>
+            <li>Four tiles each hide a letter. Solve all four groups before you lose your three lives.</li>
+            <li>On your last life, use the Lifeline once to remove two random decoys.</li>
           </ul>
         </div>
       </div>
@@ -479,15 +497,10 @@
 
     <div id="joinScreen" class="card">
       <h1>Lock It In Arcade</h1>
-      <p class="hint">Play solo or share a room with friends. The host can switch games between matches.</p>
-
-      <section class="fourward-feature">
-        <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Four groups. Four missing letters. Three lives. Find the clues that connect the words.</p></div>
-        <button type="button" onclick="window.location.href='/?game=fourward'">Play FourWard</button>
-      </section>
+      <p class="hint">The host can switch games between matches. Play FourWard solo for a daily challenge.</p>
 
       <h2>Multiplayer</h2>
-      <p class="hint">Lock It In · Lone Wolf · Classified · SNIPER</p>
+      <p class="hint">Sniper · Lone Wolf · Lock It In · Classified</p>
       <form class="join-grid" id="joinForm">
         <div>
           <label for="roomCodeInput">Room code</label>
@@ -513,14 +526,18 @@
         </form>
       </dialog>
       <div id="roomErrorMsg" class="error-text hidden"></div>
-      <hr />
+      <section class="fourward-feature">
+        <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Four groups. Four missing letters. Three lives. Find the clues that connect the words.</p></div>
+        <button type="button" onclick="window.location.href='/?game=fourward'">Play FourWard</button>
+      </section>
+
       <div class="rules-grid">
         <div class="rules-box">
-          <h4>Lock It In</h4>
+          <h4>Sniper</h4>
           <ul>
-            <li>Fill categories starting with the round letter before time runs out.</li>
-            <li>Hit <strong>LOCK IT IN!</strong> for an 8s warning.</li>
-            <li><strong>10 pts</strong> unique • <strong>5 pts</strong> shared.</li>
+            <li>Choose a secret move. Fire at a rival, shield against their shot or block everyone with Shield All.</li>
+            <li>Got hit? Name your shooter in five seconds to send the shot back.</li>
+            <li>Last player standing wins. Play with 4–10 friends.</li>
           </ul>
         </div>
         <div class="rules-box">
@@ -532,12 +549,28 @@
             <li>Watch out for ⚠️ <strong>Trap Prompts</strong>!</li>
           </ul>
         </div>
-        <div class="rules-box" style="grid-column:1/-1">
+        <div class="rules-box">
+          <h4>Lock It In</h4>
+          <ul>
+            <li>Fill categories starting with the round letter before time runs out.</li>
+            <li>Hit <strong>LOCK IT IN!</strong> for an 8s warning.</li>
+            <li><strong>10 pts</strong> unique • <strong>5 pts</strong> shared.</li>
+          </ul>
+        </div>
+        <div class="rules-box">
           <h4>Classified</h4>
           <ul>
             <li>Each team gets five different categories. You have three guesses per case and no time limit.</li>
             <li>Each case has one clue. Round 1 allows one word. Rounds 2–5 allow up to two. The category appears with the clue from round 2 onward. The captain can add one extra forbidden word after that reveal.</li>
             <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
+          </ul>
+        </div>
+        <div class="rules-box" style="grid-column:1/-1">
+          <h4>FourWard</h4>
+          <ul>
+            <li>Choose a linker and four matching words. Four of the eight linkers are decoys.</li>
+            <li>Four tiles each hide a letter. Solve all four groups before you lose your three lives.</li>
+            <li>On your last life, use the Lifeline once to remove two random decoys.</li>
           </ul>
         </div>
       </div>
@@ -559,17 +592,17 @@
         </div>
 
         <div class="game-picker host-only" style="margin-bottom:14px;">
-          <button type="button" id="lobbyGameLock" class="game-choice" onclick="switchGame('lock-it-in')">
-            Lock It In <small>Classic letter categories</small>
+          <button type="button" id="lobbyGameSniper" class="game-choice" onclick="switchGame('sniper')">
+            Sniper <small>Secret shots · Ricochets · Last player standing · 4–10 players</small>
           </button>
           <button type="button" id="lobbyGameWolf" class="game-choice" onclick="switchGame('lone-wolf')">
             Lone Wolf <span class="dev-badge">In Dev</span> <small>Overlap prompts & Knockout</small>
           </button>
+          <button type="button" id="lobbyGameLock" class="game-choice" onclick="switchGame('lock-it-in')">
+            Lock It In <small>Classic letter categories</small>
+          </button>
           <button type="button" id="lobbyGameClassified" class="game-choice" onclick="switchGame('classified')">
             Classified <small>Teams · Secret clues and forbidden words · 4–15 players</small>
-          </button>
-          <button type="button" id="lobbyGameSniper" class="game-choice" onclick="switchGame('sniper')">
-            SNIPER <small>Secret shots · Ricochets · Last player standing · 4–10 players</small>
           </button>
         </div>
 
@@ -1880,7 +1913,7 @@
       if (!sniperGame && previous?.gameType === 'sniper') hideSniper();
       if (!teamGame && previous?.gameType==='classified') hideClassified();
       document.getElementById('endRoom').classList.toggle('hidden',state.phase!=='LOBBY' || !isHost);
-      document.getElementById('gameBadge').innerText = sniperGame ? 'SNIPER' : teamGame ? 'Classified' : state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
+      document.getElementById('gameBadge').innerText = sniperGame ? 'Sniper' : teamGame ? 'Classified' : state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
       document.getElementById('roundBadge').classList.toggle('hidden', teamGame || sniperGame || state.phase === 'LOBBY');
       document.getElementById('roundBadge').innerText = duel ? duelTitle : state.lwSuddenDeath
         ? '1 life restored'
