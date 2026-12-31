@@ -1,17 +1,13 @@
 const { prompts, categoryNames } = require('./lone-wolf-prompts');
 
 const inCategory = (p, name) => !name || p.category === name || p.topic === name;
-const duelPool = prompts.filter(p => p.type === 'text' && !p.trap);
 const trapCategories = categoryNames.filter(name =>
   prompts.some(p => p.trap && inCategory(p,name)) &&
   prompts.some(p => !p.trap && inCategory(p,name)));
 
 function drawBlindPrompt(room, random = Math.random) {
-  const { lwRandomCategory: category, lwTrapInterval: interval, lwDuel: duel } = room;
-  const source = duel ? duelPool : prompts;
-  const matching = source.filter(p => inCategory(p,category));
-  // Traps and Player picker have no legal duel questions.
-  const pool = matching.length ? matching : source;
+  const { lwRandomCategory: category, lwTrapInterval: interval } = room;
+  const pool = prompts.filter(p => inCategory(p,category));
   const traps = pool.filter(p => p.trap);
   const regular = pool.filter(p => !p.trap && (room.lwIncludePlayers || category === 'Player picker' || p.type === 'text'));
   const first = room.lwUsedPrompts.length === 0;
@@ -33,4 +29,4 @@ function drawBlindPrompt(room, random = Math.random) {
   room.lwTrapPrompt = card.trap;
 }
 
-module.exports = { drawBlindPrompt, trapCategories, duelPool };
+module.exports = { drawBlindPrompt, trapCategories };

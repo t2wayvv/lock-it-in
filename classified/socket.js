@@ -1,3 +1,4 @@
+const Avatars = require('../public/avatars');
 // Classified uses the arcade's roster, socket and host. Never put case data
 // into the public room state. Each socket gets only its own board.
 const { load } = require('./library');
@@ -19,7 +20,7 @@ module.exports = function classifiedBridge(io, broadcast) {
         agent.memberId=member.id;
         if (game.phase!=='lobby') agent.team=null;
       }
-      agent.name=member.name;
+      agent.name=Avatars.label(member);
       if (!agent.online) presence(game,agent,true);
     }
     game.host=game.players.find(p=>p.memberId===room.hostId)?.id;

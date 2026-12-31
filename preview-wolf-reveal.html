@@ -69,7 +69,7 @@
       const duration=seconds*1000;
       const losses=names.slice(0,count).map((name,i)=>({name,out:i<out}));
       const rare=document.getElementById('rare').checked;
-      wolfReveal.show({phase:'REVEAL', currentRound:4, lwReveal:{
+      wolfReveal.show({phase:'REVEAL', currentRound:4, lwDuel:kind==='sudden'?{seconds:10}:null, lwReveal:{
         kind,variant,rare,remaining,losses,winner:'Tumi',duration,startedAt:Date.now(),elapsed:0
       }});
       timer=setTimeout(()=>{

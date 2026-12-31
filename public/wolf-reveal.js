@@ -153,8 +153,7 @@ const wolfReveal = (() => {
       wipeout: ['Nobody is safe', 'Everyone lost a life'],
       caught: ['Caught!', caught[0]?.name],
       multiple: [`${caught.length} wolves caught!`, 'The pack grows smaller'],
-      sudden: state.lwDuel?.showdown ? ['Final showdown', '3 seconds · First valid lock wins']
-        : ['Sudden death', state.lwDuel ? `${state.lwDuel.seconds} seconds · ${['The clock is ticking.', 'Think fast.', 'No hesitation.'][state.lwDuel.stage - 1]}` : 'One life each. One more chance.'],
+      sudden: state.lwDuel ? ['Sudden death', 'Speed Round · 10 seconds'] : ['Second chance', 'One life restored for each remaining wolf'],
       winner: ['The Lone Wolf', winner],
       empty: ['No survivors', 'The last wolf fell']
     }[kind];

@@ -1,3 +1,4 @@
+const Avatars = require('./public/avatars');
 // Record both positions at scoring time so reconnects cannot change the race.
 function rank(rows, field, rankField) {
   const ordered = [...rows].sort((a, b) => b[field] - a[field]);
@@ -40,8 +41,8 @@ function celebration(room, rows) {
 }
 
 module.exports = function lockResults(room, earned) {
-  const rows = Object.values(room.players).map(({ id, name, score, streak }) => ({
-    id, name, score, streak, earned: earned[id], before: score - earned[id]
+  const rows = Object.values(room.players).map(({ id, name, avatar, score, streak }) => ({
+    id, name: Avatars.label({name, avatar}), score, streak, earned: earned[id], before: score - earned[id]
   }));
   rank(rows, 'before', 'oldRank').forEach((row, i) => { row.oldIndex = i; });
   const ordered = rank(rows, 'score', 'rank');

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lone Wolf · Speed Round Preview</title>
+  <link rel="stylesheet" href="public/wolf-reveal.css">
+  <link rel="stylesheet" href="public/speed-round.css">
+  <style>
+    input {padding:12px;border-radius:10px} .hidden{display:none}
+    * { box-sizing:border-box; font-family:system-ui,sans-serif; }
+    body { background:#080c19; color:white; margin:0; }
+    main { max-width:540px; margin:auto; padding:8vh 20px; }
+    h1 { margin-bottom:0; }
+    p { color:#b6c3e0; line-height:1.55; }
+    button { width:100%; display:flex; justify-content:space-between; color:inherit; font-size:16px;
+      border-radius:12px; padding:14px; margin-bottom:8px; background:#151e37; border:1px solid #303d5c; }
+    button:hover,button:focus { border-color:#ffdf89; cursor:pointer; }
+    small { color:#ffdf89; }
+    h2 { font-size:17px; margin:24px 0 10px; }
+    label { display:inline-block; margin:0 12px 12px 0; }
+    #all { background:#ffdf89; color:#080c19; justify-content:center; font-weight:750; }
+    #stop { position:fixed; right:12px; top:12px; width:auto; z-index:2; font-size:13px; padding:9px; }
+  </style>
+</head>
+<body>
+  <main>
+    <small>LONE WOLF / LOCAL PREVIEW</small>
+
+    <section id="intro">
+      <h1>Speed Round</h1>
+      <p>Play against Alex, a simulated wolf who scores two points per round. Score two to test a draw.</p>
+      <button onclick="startPreview(false)">Host picks</button>
+      <button onclick="startPreview(true)">Blind Random</button>
+    </section>
+    <section id="speedView" class="hidden"></section>
+    <p><label><input id="sound" type="checkbox" checked> Sound on</label>
+      <a style="color:#ffcbab" href="preview-wolf-speed.html">Restart preview</a></p>
+  </main>
+  <script src="wolf-speed.js"></script>
+  <script src="public/avatars.js"></script>
+  <script src="public/speed-round.js"></script>
+  <dialog id="wolfReveal" aria-labelledby="wrTitle" aria-describedby="wrDetail wrLosses wrCount"></dialog>
+  <script src="public/wolf-scenes.js"></script>
+  <script src="public/wolf-reveal.js"></script>
+  <script>
+    let audio;
+    function playTone(hz, seconds, type="sine", delay=0, endHz) {
+      if (!document.getElementById('sound').checked) return;
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      const tone = audio.createOscillator(), volume = audio.createGain();
+      const start = audio.currentTime + delay;
+      tone.type = type;
+      tone.frequency.setValueAtTime(hz,start);
+      if (endHz) tone.frequency.exponentialRampToValueAtTime(endHz,start+seconds);
+      volume.gain.setValueAtTime(.12, start);
+      volume.gain.exponentialRampToValueAtTime(.001, start + seconds);
+      tone.connect(volume).connect(audio.destination);
+      tone.start(start);
+      tone.stop(start + seconds);
+    }
+    const room={currentRound:1,speedHistory:[],lwDuel:{seconds:10},
+      players:{me:{id:'me',name:'You',avatar:'😎'},bot:{id:'bot',name:'Alex',avatar:'🤠'}}};
+    const handlers={};
+    const ui=createSpeedRound({
+      connected:true,
+      on(event,fn){ handlers[event]=fn; },
+      emit(event,data){
+        if(event==='chooseSpeedPrompt') choose(data);
+        if(event==='submitLoneWolfAnswer') {
+          const message=submit(room,'me',data.answer);
+          if(message) handlers.speedReceipt({...data,message,answer:message==='Added'?data.answer:null});
+        }
+      }
+    },playTone);
+    function show(phase) {
+      room.phase=phase;
+      ui.show(room,true,false);
+    }
+    function scene(kind,duration,winner) {
+      wolfReveal.show({...room,phase:'REVEAL',lwReveal:{kind,duration,winner,
+        losses:[],remaining:winner?1:2,startedAt:Date.now(),elapsed:0}});
+    }
+    let fallback;
+    function startPreview(blind) {
+      document.getElementById('intro').hidden=true;
+      scene('sudden',3000);
+      setTimeout(()=>{
+        wolfReveal.close();
+        if(blind) return choose(null);
+        room.speedPickRemaining=20000;
+        show('SPEED_PICK');
+        handlers.speedChoices(cards);
+        fallback=setTimeout(()=>choose(null),20000);
+      },3000);
+    }
+    function choose(id) {
+      clearTimeout(fallback);
+      room.speedChoice=id;
+      show('SPEED_RULES');
+      setTimeout(()=>count(3),4000);
+    }
+    function count(n) {
+      if(n) {
+        room.countdownLeft=n;
+        show('COUNTDOWN');
+        playTone(660,.08);
+        return setTimeout(()=>count(n-1),1000);
+      }
+      begin(room,Object.values(room.players));
+      const sample=[...new Set(room.speed.card.valid.values())].slice(0,2);
+      for(const answer of sample) submit(room,'bot',answer);
+      room.speedRemaining=10000;
+      show('PLAYING');
+      setTimeout(finish,10000);
+    }
+    function finish() {
+      room.speedResult={...results(room),elapsed:0};
+      show('SPEED_RESULTS');
+      setTimeout(()=>{
+        if(room.speedResult.tied) {
+          room.currentRound++;
+          return count(3);
+        }
+        scene('winner',4000,Avatars.label(room.players[room.speedResult.rows[0].id]));
+        setTimeout(()=>wolfReveal.close(),4000);
+      },7500);
+    }
+  </script>
+</body>
+</html>

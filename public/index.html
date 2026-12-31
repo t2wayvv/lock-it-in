@@ -322,7 +322,7 @@
     #myFace { font-size:22px; vertical-align:middle; }
     @media(max-width:365px) { .faces {grid-template-columns:repeat(4,1fr);} }
     #nameDialog .secondary { width:auto; }
-    #lobbyGameClassified { grid-column:1/-1; }
+
     #classifiedView.hidden, #endRoom.hidden { display:none!important; }
     @media(max-width:520px) { .fourward-feature { min-height:210px; grid-template-columns:1fr; padding:22px; } .fourward-feature button { width:100%; margin-top:8px; } }
   </style>
@@ -487,7 +487,7 @@
       </section>
 
       <h2>Multiplayer</h2>
-      <p class="hint">Lock It In · Lone Wolf · Classified</p>
+      <p class="hint">Lock It In · Lone Wolf · Classified · SNIPER</p>
       <form class="join-grid" id="joinForm">
         <div>
           <label for="roomCodeInput">Room code</label>
@@ -817,6 +817,10 @@
     let state = null;
     let classifiedUI;
     let sniperUI;
+    function hideSniper() {
+      document.getElementById('sniperView').classList.add('hidden');
+      sniperUI?.close();
+    }
     const classifiedView = document.getElementById('classifiedView');
     function hideClassified() {
       classifiedView.classList.add('hidden');
@@ -831,7 +835,8 @@
     socket.on('classifiedNotice', message => classifiedUI?.notice(message));
     socket.on('sniperBoard', board => {
       if (!joined || state?.gameType !== 'sniper' || board.code !== activeRoomCode) return;
-      const el=document.getElementById('sniperView'); el.classList.remove('hidden');
+      const el=document.getElementById('sniperView');
+      el.classList.remove('hidden');
       sniperUI ??= mountSniper(el,socket); sniperUI.board(board);
     });
     socket.on('sniperNotice', message => sniperUI?.notice(message));
@@ -1576,6 +1581,7 @@
       lockShow.close();
       joined = false;
       hideClassified();
+      hideSniper();
       state = null;
       const cleanUrl = new URL(location.href);
       cleanUrl.searchParams.delete('room');
@@ -1870,10 +1876,12 @@
 
       document.getElementById('gameBadge').classList.remove('hidden');
       const teamGame = state.gameType === 'classified';
+      const sniperGame = state.gameType === 'sniper';
+      if (!sniperGame && previous?.gameType === 'sniper') hideSniper();
       if (!teamGame && previous?.gameType==='classified') hideClassified();
       document.getElementById('endRoom').classList.toggle('hidden',state.phase!=='LOBBY' || !isHost);
-      document.getElementById('gameBadge').innerText = teamGame ? 'Classified' : state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
-      document.getElementById('roundBadge').classList.toggle('hidden', teamGame || state.phase === 'LOBBY');
+      document.getElementById('gameBadge').innerText = sniperGame ? 'SNIPER' : teamGame ? 'Classified' : state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
+      document.getElementById('roundBadge').classList.toggle('hidden', teamGame || sniperGame || state.phase === 'LOBBY');
       document.getElementById('roundBadge').innerText = duel ? duelTitle : state.lwSuddenDeath
         ? '1 life restored'
         : `Round ${state.currentRound}${state.gameType === 'lock-it-in' ? ` / ${state.totalRounds}` : ''}`;
@@ -1900,11 +1908,11 @@
         const hostPlayer = state.hostId ? state.players[state.hostId] : null;
         const hostAwayText = hostPlayer && hostPlayer.connected === false ? ' (away)' : '';
         document.getElementById('lobbyHostCaption').innerText = `Host: ${state.hostName || '---'}${hostAwayText}${isHost ? ' (You)' : ''}`;
-        document.getElementById('lobbyTitle').classList.toggle('hidden',teamGame);
+        document.getElementById('lobbyTitle').classList.toggle('hidden',teamGame || sniperGame);
         document.getElementById('lobbyGameClassified').classList.toggle('active',teamGame);
         document.getElementById('lobbyGameSniper').classList.toggle('active', state.gameType === 'sniper');
-        document.getElementById('individualControls').classList.toggle('hidden',teamGame);
-        document.getElementById('playerList').classList.toggle('hidden',teamGame);
+        document.getElementById('individualControls').classList.toggle('hidden',teamGame || sniperGame);
+        document.getElementById('playerList').classList.toggle('hidden',teamGame || sniperGame);
         document.getElementById('lobbyGameLock').classList.toggle('active', state.gameType === 'lock-it-in');
         document.getElementById('lobbyGameWolf').classList.toggle('active', state.gameType === 'lone-wolf');
         document.getElementById('lockItInSettings').classList.toggle('hidden', state.gameType !== 'lock-it-in');
@@ -1956,6 +1964,7 @@
         }
       }
 
+      if (sniperGame) return;
       if (state.phase === 'PICK_PROMPT') {
         document.getElementById('pickPromptView').classList.remove('hidden');
         document.getElementById('pickPromptTitle').innerText = `Round ${state.currentRound} — Choose Prompt`;

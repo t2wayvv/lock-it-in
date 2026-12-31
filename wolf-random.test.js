@@ -28,25 +28,19 @@ test('trap rates match the settings without back-to-back traps in mixed draws',(
   }
 });
 
-test('each category handles exclusions, exhausted pools and text-only duels',()=>{
+test('each category handles exclusions, exhausted pools',()=>{
   const byText=new Map(prompts.map(p=>[p.text,p]));
   for(const name of ['',...categoryNames]) {
     const room=setup(name);
     room.lwIncludePlayers=false;
     for(let i=0;i<50;i++) {
-      room.lwDuel=i>=40;
       const previous=room.lwPrompt;
       drawBlindPrompt(room);
       const card=byText.get(room.lwPrompt);
       assert.notEqual(room.lwPrompt,previous);
-      if(room.lwDuel) {
-        assert.equal(card.type,'text');
-        assert.equal(card.trap,false);
-      } else {
-        assert(!name || card.category===name || card.topic===name);
-        assert.equal(card.type,name==='Player picker'?'player':'text');
-        if(name==='Traps') assert(card.trap);
-      }
+      assert(!name || card.category===name || card.topic===name);
+      assert.equal(card.type,name==='Player picker'?'player':'text');
+      if(name==='Traps') assert(card.trap);
     }
   }
 });
