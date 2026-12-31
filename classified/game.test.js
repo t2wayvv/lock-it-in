@@ -89,22 +89,24 @@ test('one clue per case, round-based word cap, category reveal and optional extr
     }
     const lead=r.players.find(p=>p.id===r.lead),informant=r.players.find(p=>p.id===r.informant);
     const correct=r.deck[turn].answer, limit=turn<2?1:2;
-    assert.equal(read(lead).category,turn<2?undefined:r.deck[turn].category);
+    assert.equal(read(lead).category,undefined);
     assert.equal(read(lead).clueLimit,limit);
     const other=playersForOpposing(r);
     other.forEach(p=>send(p,'suggest',['quartz','velvet']));
     if(r.phase==='vote') other.forEach(p=>send(p,'vote',[0,1]));
     assert.equal(r.phase,'play');
-    assert(!send(informant,'clue','two word',{open:0}));
+    if(limit===1) assert(!send(informant,'clue','two word',{open:0}));
     assert(send(informant,'clue',limit===1?'single':'two word',{open:0}));
     assert(!send(informant,'clue','third',{open:1}));
     assert(!send(lead,'request',null,{open:1}));
-    assert.equal(read(lead).category,turn<2?undefined:r.deck[turn].category);
+    assert.equal(read(lead).category,r.deck[turn].category);
     if(turn>=2){
       assert.equal(read(lead).banLimit,r.limit+1);
       assert(send(lead,'extraBan','ordinary'));
       assert(!send(lead,'extraBan','another'));
       assert(read(lead).banned.includes('ordinary'));
+      assert.equal(read(informant).banned.length,r.limit);
+      assert.equal(r.banned.length,r.limit);
     } else assert.equal(read(lead).banLimit,r.limit);
     assert(send(lead,'guess',correct));
     assert.equal(r.result.points,turn>=8?200:100);
@@ -129,7 +131,7 @@ test('common inflections, answer parts, aliases, punctuation and clue lengths',(
 });
 
 test('one clue per case, three misses and no clue penalty',()=>{
-  const {r,players:[a,b,c,d],send,next}=setup();
+  const {r,players:[a,b,c,d],send,next,read}=setup();
   send(a,'start');next();
   send(b,'suggest',['trains']);send(d,'suggest',['moss']);send(c,'suggest',['puddle']);
   assert.equal(r.phase,'play');
@@ -141,6 +143,8 @@ test('one clue per case, three misses and no clue penalty',()=>{
   assert.equal(r.result.reason,'failed');
   assert.deepEqual(r.scores,[0,0]);
   next();next();
+  assert.equal(r.phase,'suggest');
+  for(const p of r.players.filter(p=>p.team!==r.active)) send(p,'suggest',[]);
   assert.equal(r.phase,'play');
   assert.equal(read(c).clueLimit,1);
 });
