@@ -49,24 +49,65 @@ function shuffle(items) {
   return result;
 }
 
-// Use a different topic each round and exhaust unused cases before repeating.
-function deal(cases, used) {
-  if (used.size === cases.length) used.clear();
-  const topics = [...new Set(cases.map(c => c.category))];
-  const decks = shuffle(topics).map(topic => {
-    const all = cases.filter(c => c.category === topic);
-    const fresh = all.filter(c => !used.has(c.id));
-    return { all, fresh };
-  }).sort((a,b) => b.fresh.length - a.fresh.length);
-  return decks.slice(0, 5).flatMap(({ all, fresh }) => {
-    if (fresh.length < 2) {
-      all.forEach(c => used.delete(c.id));
-      fresh = all;
-    }
-    const pair = shuffle(fresh).slice(0,2);
-    pair.forEach(c => used.add(c.id));
-    return pair;
-  });
+const challenge = new Set(require('./challenge.json'));
+const isChallenge = entry => challenge.has(entry.answer);
+
+// Draw from the fullest categories first so every case is used before recycling.
+// Within a tier, one case per category suffices except in Challenge-only games.
+function draw(pool, count, cap = 1) {
+  const buckets = new Map();
+  for (const entry of pool) {
+    if (!buckets.has(entry.category)) buckets.set(entry.category, []);
+    buckets.get(entry.category).push(entry);
+  }
+  const slots = [];
+  for (const bucket of buckets.values()) {
+    for (let i=0; i<Math.min(cap,bucket.length); i++) slots.push(bucket);
+  }
+  const picks = shuffle(slots).sort((a,b)=>b.length-a.length).slice(0,count);
+  return picks.map(bucket=>bucket.splice(Math.floor(Math.random()*bucket.length),1)[0]);
 }
 
-module.exports = { load, normalize, near, matcher, deal, shuffle };
+function deal(cases, used) {
+  if (used.size === cases.length) used.clear();
+  const fresh = cases.filter(c=>!used.has(c.id));
+  const standard = fresh.filter(c=>!isChallenge(c));
+  const hard = fresh.filter(isChallenge);
+  const bonus = standard.length ? draw(hard,2) : [];
+  const rest = standard.length ? draw(standard,8) : draw(hard,10,2);
+
+  // Split repeated categories across teams, including those in the harder pair.
+  const sides = [[],[]];
+  const singles = [];
+  for (const entry of rest) {
+    const other = bonus.findIndex(c=>c.category===entry.category);
+    if (other !== -1) sides[1-other].push(entry);
+    else {
+      const match = singles.findIndex(c=>c.category===entry.category);
+      if (match === -1) singles.push(entry);
+      else {
+        sides[0].push(singles.splice(match,1)[0]);
+        sides[1].push(entry);
+      }
+    }
+  }
+  for (const entry of shuffle(singles)) {
+    const side = sides[0].length === sides[1].length
+      ? Math.floor(Math.random()*2) : Number(sides[0].length > sides[1].length);
+    sides[side].push(entry);
+  }
+  const [blue,red] = sides.map(shuffle);
+  // A swap cannot create another collision because each side has unique topics.
+  blue.forEach((c,i)=>{
+    if (c.category !== red[i].category) return;
+    const j = (i+1)%red.length;
+    [red[i],red[j]] = [red[j],red[i]];
+  });
+  const rounds = blue.map((c,i)=>[c,red[i]]);
+  if (bonus.length) rounds.push(bonus);
+  const deck = shuffle(rounds).flat();
+  deck.forEach(c=>used.add(c.id));
+  return deck;
+}
+
+module.exports = { load, normalize, near, matcher, deal, shuffle, isChallenge };

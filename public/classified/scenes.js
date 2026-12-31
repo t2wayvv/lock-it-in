@@ -52,10 +52,10 @@ const ClassifiedScenes = (() => {
     if (s.phase === 'result') {
       const win = s.result.reason === 'correct';
       return `<section class="scene ${win?'granted':'denied'}">
-        <small>File ${s.file} / ${esc(s.names[s.active])}</small>
+        <small>File ${s.file} / ${esc(s.names[s.active])} / ${esc(s.category)}</small>
         ${win?vault:paper()}<div class="stamp slam">${win?'Access granted':s.result.reason==='offline'?'Case skipped':s.result.reason==='surrender'?'Case surrendered':'Mission failed'}</div>
         <h2>${esc(s.answer)}</h2><div class="big">${win?'+'+s.result.points+' points':'Case closed · 0 points'}</div>
-        <p class="muted">${s.clues.length} of 5 clues · ${s.attempts.length} of 3 guesses</p>
+        <p class="muted">${s.clues.length} clue · ${s.attempts.length} of 3 guesses</p>
         ${s.attempts.length?'<p class="last-guess">Last guess · '+esc(s.attempts.at(-1))+'</p>':''}</section>`;
     }
     const tie = s.scores[0]===s.scores[1];

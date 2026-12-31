@@ -162,3 +162,10 @@ dialog h2{margin:12px 0}
 .config select{display:block;width:100%;margin-top:5px;border:1px solid var(--edge);background:#192321;padding:9px 5px;color:var(--ink);font-size:16px;border-radius:6px;min-height:44px}
 .config select:disabled{opacity:1}
 @media(max-width:390px){.config{grid-template-columns:1fr}}
+
+.file.declassify > small{display:inline-block;animation:unseal .48s ease-out}
+.clearance{display:table;margin:7px 0 9px;border:2px solid currentColor;border-radius:4px;padding:3px 8px;color:#176343;font:900 13px/1.1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;transform:rotate(-3deg)}
+@media(prefers-reduced-motion:no-preference){
+  .clearance{animation:stamp .34s .12s both}
+  .file.declassify .clue.new span{animation-delay:.45s;animation-fill-mode:backwards}
+}

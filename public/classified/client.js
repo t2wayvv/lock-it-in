@@ -79,9 +79,11 @@ function mountClassified(container,socket) {
   }
 
   function file(s, fresh=false) {
-    return `<div class="file">
-      <small>File ${s.file} / ${esc(s.category)}</small>
-      <h2>${s.value} points</h2>
+    const declassified = fresh && active() && !informant() && s.turn===2 && s.clues.length===1;
+    return `<div class="file ${declassified?'declassify':''}">
+      <small>File ${s.file} / ${s.category ? esc(s.category) : 'Category sealed until clue 2'}</small>
+      ${declassified?'<div class="clearance" role="status">Declassified</div>':''}
+      <h2>${s.clueLimit===1?'One-word clue':'Up to two words'} · ${s.value} points</h2>
       ${[0,1,2,3,4].map(i => {
         const clue=s.clues[i];
         return `<div class="clue ${clue ? fresh && i===s.clues.length-1 ? 'new':'' : 'sealed'}">
@@ -92,11 +94,11 @@ function mountClassified(container,socket) {
   }
 
   const lessons = [
-    ['Two teams, two secrets','Take turns with different answers in the same category. One teammate sees the answer and becomes the Informant. The role rotates.','Blue investigates · Red redacts'],
+    ['Two teams, two secrets','Each team gets five different categories. The Informant and opponents see the answer and category. The Informant rotates.','Blue investigates · Red redacts'],
     ['Sabotage in silence','Opponents see the answer too. Suggest up to two forbidden words before the timer ends. Vote anonymously if there are too many.','Kite · Ban sky and string'],
-    ['Write the clues','The Informant starts with one word. Avoid the answer and forbidden words. Wait for a request before sending a longer clue.','100 points · Diamond'],
-    ['Three guesses, no time limit','Send ideas to your captain. They guess, request a clue or surrender. Each extra clue allows one more word and costs 20 points.','80 points · Windy day'],
-    ['Switch sides','Both teams play five cases. The host chooses how many words to ban. The final round is worth double. Highest total wins.','100 → 80 → 60 → 40 → 20']
+    ['One clue per case','The Informant sends one clue for the whole case. Round 1 allows one word. Rounds 2–5 allow up to two.','100 points · Diamond'],
+    ['Three guesses, no time limit','Guess up to three times. Your one clue reveals the category from round 2 onward. Your team may add one forbidden word after that reveal.','Round 2 · Two-word maximum'],
+    ['Switch sides','Both teams play five cases. The host chooses how many words to ban. The final round is worth double. Highest total wins.','100 points · Final round ×2']
   ];
   let page=0, lessonTimer, paused=false;
   function lesson() {
@@ -144,7 +146,7 @@ function mountClassified(container,socket) {
   function lobby() {
     const canStart = [0,1].every(t=>state.players.filter(p=>p.team===t && p.online).length>=2);
     const drafts = [0,1].map(t=>root.activeElement?.id==='name'+t ? root.activeElement.value:null);
-    game.innerHTML=`<p class="muted">Pick a team. Take turns writing clues. The opposing team bans words in secret. Keep your screen to yourself.</p>
+    game.innerHTML=`<p class="muted">Pick a team. Guessers unlock the category with clue 2. The opposing team bans words in secret. Keep your screen to yourself.</p>
       <div class="teams">${state.names.map((name,t)=>{
         const agents=state.players.filter(p=>p.team===t&&p.online);
         return `<section class="team" data-team="${t}">
@@ -193,9 +195,9 @@ function mountClassified(container,socket) {
     if (active()) {
       body=informant() ? secret(s)+`<h2>You’re the Informant</h2>
         <p>Plan a one-word clue in silence. Wait for the other team to ban up to ${s.limit} words before you send it.</p>`
-        : `<div class="envelope"><small>Case ${s.file} / ${esc(s.category)}</small>
+        : `<div class="envelope"><small>Case ${s.file} / Category sealed</small>
         <h2>${esc(getPlayer(s.informant)?.name)} is your Informant</h2>
-        <p>${captain()?'You’re the captain. Submit guesses or request another clue.':'Send private ideas to your captain when the first clue arrives.'}</p>
+        <p>${captain()?'You’re the captain. Submit guesses or wait for the clue.':'Send private ideas to your captain when the first clue arrives.'}</p>
         <div class="stamp">Stand by</div></div>`;
       body+=`<p class="muted">${esc(s.names[1-s.active])} ${suggest?'is suggesting forbidden words':'is voting in secret'}…</p>`;
     } else {
@@ -214,7 +216,7 @@ function mountClassified(container,socket) {
     }
     game.innerHTML=`<section class="mission" data-team="${s.active}">
       <div class="line"><span class="chip">${round(s)} · ${esc(s.names[s.active])}</span><b class="timer"></b></div>
-      <p class="muted">${esc(s.category)} · ${s.limit} redactions</p>${body}${scores(s)}</section>`;
+      <p class="muted">${s.category ? esc(s.category) : 'Category unlocks with clue 2'} · ${s.banLimit} redactions${s.banLimit>s.limit?' · +1 final ban available':''}</p>${body}${scores(s)}</section>`;
     if ($('ideas')) $('ideas').onsubmit=e=>{
       e.preventDefault();
       send('suggest',[$('idea1').value.trim(),$('idea2').value.trim()].filter(Boolean));
@@ -236,17 +238,15 @@ function mountClassified(container,socket) {
 
   function play(s,previous) {
     const guessing=active() && !informant();
-    const writing=informant() && s.requested;
-    const start=previous?.step!==s.step || previous.lead!==s.lead || previous.requested!==s.requested ||
+    const writing=informant() && !s.clues.length;
+    const start=previous?.step!==s.step || previous.lead!==s.lead ||
       previous.canSkip!==s.canSkip || previous.players.find(p=>p.id===s.informant)?.online!==getPlayer(s.informant)?.online;
     const fresh=previous?.phase==='play' && previous.clues.length<s.clues.length;
     if (start || fresh) {
-      if (previous?.requested!==s.requested) window.scrollTo(0,0);
       const role=informant()?'Informant':captain()?'Captain':guessing?'Agent':'Observe';
-      const max=s.clues.length+1;
-      const price=20*s.multiplier;
-      const waiting=s.requested && !informant();
-      const input=writing || (guessing && !s.requested);
+      const max=s.clueLimit;
+      const waiting=!s.clues.length && !informant();
+      const input=writing || (guessing && !!s.clues.length);
       const placeholder=writing?'Your clue':captain()?'Your answer':'Private suggestion';
       const lead=getPlayer(s.lead);
       const writer=getPlayer(s.informant);
@@ -257,14 +257,14 @@ function mountClassified(container,socket) {
         </div>
         ${guessing?'':secret(s)+bans(s)}
         ${!writer?.online || !lead?'<p class="bad">Waiting for the '+(!writer?.online?'Informant':'guessing team')+' to reconnect.</p>':''}
-        ${writing?`<h3>Clue ${max} · Up to ${max} word${max===1?'':'s'}</h3>
-          <p class="muted">Avoid the answer, its aliases and redacted words. Hyphens separate words.</p>`:''}
+        ${writing?`<h3>Your clue · ${max===1?'one word':'up to two words'}</h3>
+          <p class="muted">${max===1?'Your team won’t see the category yet. ':s.turn===2?'This clue reveals the category. ':''}Avoid the answer, its aliases and redacted words. Hyphens separate words.</p>`:''}
         ${guessing || !writing?file(s,fresh):''}
         ${waiting?`<p role="status">Waiting for ${esc(writer?.name)} to send clue ${max}…</p>`:''}
-        ${informant()&&!writing?'<p>Wait for your team to guess or request another clue.</p>':''}
+        ${informant()&&!writing?'<p>Your one clue is in. Your team has up to three guesses.</p>':''}
         ${input?`<form id="turnForm"><input maxlength="${writing?120:80}" autocomplete="off" required id="answer" aria-label="${placeholder}" placeholder="${placeholder}">
           <button class="primary">${writing?'Send clue':captain()?'Guess':'Send'}</button></form>`:''}
-        ${captain()&&!s.requested&&max<=5?`<button class="wide" id="clue">Request clue ${max} · −${price} pts</button>`:''}
+        ${captain() && s.turn>=2 && s.clues.length && !s.extraBanUsed?'<form id="bonusBan"><label>One extra forbidden word<input id="bonusWord" maxlength="24" required placeholder="Add a word to the bans"></label><button type="submit">Add ban</button></form>':''}
         <div id="history" aria-live="polite"></div><div id="tips"></div>
         ${writing?file(s):''}
         <p class="muted">Informant · ${esc(writer?.name)} / Captain · ${esc(lead?.name||'Offline')}</p>
@@ -272,14 +272,23 @@ function mountClassified(container,socket) {
         ${captain()?'<button class="compact" id="surrender">Surrender case</button>':''}
         ${s.canSkip?'<button id="skipCase" class="compact">Skip disconnected case</button>':''}
       </div>`;
-      if (fresh) { notice(''); tone(240,720,.16); }
+      if (fresh) {
+        notice('');
+        if (guessing && s.turn===2 && s.clues.length===1) {
+          tone(140,72,.19,0,'triangle');
+          tone(540,950,.2,.4);
+        } else tone(240,720,.16);
+      }
       if ($('surrender')) $('surrender').onclick=()=>{
         if (confirm('Surrender this case for zero points?')) send('surrender');
       };
       if ($('skipCase')) $('skipCase').onclick=()=>{
         if (confirm('Skip this case for zero points?')) send('skip');
       };
-      if ($('clue')) $('clue').onclick=()=>send('request',null,{open:s.clues.length});
+      if ($('bonusBan')) $('bonusBan').onsubmit=e=>{
+        e.preventDefault();
+        send('extraBan',$('bonusWord').value.trim());
+      };
       if (input) $('turnForm').onsubmit=e=>{
         e.preventDefault();
         const field=$('answer'), text=field.value.trim();
@@ -296,7 +305,7 @@ function mountClassified(container,socket) {
       $('history').classList.add('buzz');
       setTimeout(()=>$('history')?.classList.remove('buzz'),500);
     }
-    if (!s.requested && s.tips?.length) {
+    if (s.clues.length && s.tips?.length) {
       $('tips').innerHTML='<small>Private team ideas</small><br>'+s.tips.map((tip,i)=>
         `<button data-tip="${i}" ${captain()?'':'disabled'}>${esc(getPlayer(tip.id)?.name)} · ${esc(tip.text)}</button>`).join('');
       if (captain()) $('tips').querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -370,9 +379,10 @@ function mountClassified(container,socket) {
       const s={step:++step,phase:samples[i][1],active:0,turn:4,remaining:0,me:i===3?1:i===4?3:2,host:1,
         names:['Blue','Red'],players:['Tumi','Sarah','Noah','Zoe'].map((name,j)=>({id:j+1,name,team:j%2,online:true})),
         lead:3,informant:1,multiplier:1,value:100,scores:[180,160],category:'Everyday objects',file:'005',
-        answer:'Kite',clues:i===3?[]:clues.slice(0,1),requested:i===3,limit:3,ready:1,reminderIn:90000,
+        answer:'Kite',clues:i===3?[]:clues.slice(0,1),requested:i===3,clueLimit:1,banLimit:3,limit:3,ready:1,reminderIn:90000,
         banned:['sky','fly','string'],options:['sky','fly','string','tail','breeze'],tips:[],attempts:[],
         result:{reason:i===7?'failed':i===8?'surrender':'correct',points:100,before:[80,160]},...patch};
+      if (i===4 && !s.category) delete s.category;
       $('demo').hidden=true;
       $('again').hidden=false;
       if (i===0) timer=setTimeout(()=>demo(1),4000);
@@ -396,22 +406,19 @@ function mountClassified(container,socket) {
         return demo(3,{banned:order.slice(0,3).map(i=>s.options[i])});
       }
       if (type==='clue') {
-        const error=ClassifiedWords.validateClue(item,s.banned,value,s.clues.length+1);
+        const error=ClassifiedWords.validateClue(item,s.banned,value,s.clueLimit);
         if (error) return notice(error);
-        demo(4,{clues:[...s.clues,value],value:100-s.clues.length*20,banned:s.banned,attempts:s.attempts});
-        return notice('Preview · You’re now the captain. Guess or request another clue.');
+        if (s.clues.length) return notice('Each case gets one clue.');
+        demo(4,{clues:[value],category:s.category,value:s.value,banned:s.banned,attempts:s.attempts,requested:false});
+        return notice('One clue per case.');
       }
       const played={...s,reminderIn:reminderAt-performance.now()};
-      if (type==='request') {
-        demo(3,{clues:s.clues,value:s.value,banned:s.banned,attempts:s.attempts});
-        return notice('Preview · You’re now the Informant. Write the next clue.');
-      }
       if (type==='guess') {
         played.attempts=[...s.attempts,value];
         if (!/^(a |the )?kite$/i.test(value) && played.attempts.length<3) return render(played);
       }
       const reason=type==='surrender'?'surrender':/^(a |the )?kite$/i.test(value)?'correct':'failed';
-      render({...played,step:++step,phase:'result',result:{reason,points:reason==='correct'?s.value:0}});
+      render({...played,step:++step,phase:'result',category:'Everyday objects',result:{reason,points:reason==='correct'?s.value:0}});
     };
     samples.forEach(([label],i)=>{
       const button=document.createElement('button');
@@ -419,6 +426,12 @@ function mountClassified(container,socket) {
       button.onclick=()=>demo(i);
       $('demo').querySelector('.stack').append(button);
     });
+    const revealButton=document.createElement('button');
+    revealButton.textContent='Declassified · Clue 2';
+    revealButton.onclick=()=>{
+
+    };
+    $('demo').querySelector('.stack').prepend(revealButton);
     $('again').onclick=()=>{
       clearTimeout(timer);
       state=null;

@@ -1,10 +1,9 @@
-const { deal, normalize, matcher, shuffle } = require('./library');
+const { deal, normalize, matcher, shuffle, isChallenge } = require('./library');
 const { randomUUID } = require('node:crypto');
 
 const { related, validateIdeas, validateClue } = require('../public/classified/words');
 const clean = (s,n) => typeof s === 'string' ? s.trim().replace(/\s+/g,' ').slice(0,n) : '';
 
-const challenge = new Set(require('./challenge.json'));
 const settings = {
   suggestions:[15,20,30,45,60], voting:[10,15,20,30], bans:[0,2,3,4], deck:['all','challenge']
 };
@@ -31,7 +30,9 @@ function addPlayer(room, name) {
 
 function teamOf(room) { return room.turn % 2; }
 function multiplier(room) { return room.turn >= 8 ? 2 : 1; }
-function value(room) { return (120 - 20 * Math.max(1,room.clues.length)) * multiplier(room); }
+function clueLimit(room) { return room.turn < 2 ? 1 : 2; }
+function banLimit(room) { return room.limit + (room.turn >= 2 && room.clues.length > 0 ? 1 : 0); }
+function value(room) { return 100 * multiplier(room); }
 function teamPlayers(room, team) {
   return room.players.filter(p => p.team === team && p.online);
 }
@@ -74,10 +75,11 @@ function beginCase(room, now) {
   room.ballots={};
   room.options=[];
   room.banned=[];
+  room.extraBanUsed=false;
   room.attempts=[];
   room.tips=[];
   room.clues=[];
-  room.requested=true;
+  room.requested=false;
   room.result=null;
   phase(room,'suggest',now,room.settings.suggestions);
 }
@@ -141,7 +143,7 @@ function stranded(room) {
 
 function makeGame(cases) {
   const accepts = matcher(cases);
-  const harder=cases.filter(c=>challenge.has(c.answer));
+  const harder=cases.filter(isChallenge);
   return function act(room, player, action, now, reject=()=>{}) {
     if (!player.online || !action || action.step !== room.step || (room.deadline && now >= room.deadline)) return false;
     const { type, value:input } = action;
@@ -197,28 +199,32 @@ function makeGame(cases) {
     }
     if (player.team!==teamOf(room)) return false;
     if (player.id===room.informant) {
-      if (type!=='clue' || !room.requested || action.open!==room.clues.length) return false;
-      const error=validateClue(entry,room.banned,input,room.clues.length+1);
+      if (type!=='clue' || room.clues.length || action.open!==0) return false;
+      const error=validateClue(entry,room.banned,input,clueLimit(room));
       if (error) { reject(error); return false; }
       room.clues.push(clean(input,120));
-      room.requested=false;
       return true;
     }
     if (player.id===room.lead && type==='surrender') {
       finish(room,'surrender',now);
       return true;
     }
-    if (!room.clues.length || room.requested) return false;
+    if (!room.clues.length) return false;
     const guess=clean(input,80);
+    if (type==='extraBan' && player.id===room.lead && room.turn>=2 && room.clues.length && !room.extraBanUsed) {
+      const word=clean(input,24);
+      const error=validateIdeas(entry,[word]);
+      if (error || room.banned.some(w=>normalize(w)===normalize(word))) { reject(error || 'That word is already blocked.'); return false; }
+      room.extraBan=word.toLowerCase();
+      room.extraBanUsed=true;
+      room.banned.push(room.extraBan);
+      return true;
+    }
     if (type==='tip' && player.id!==room.lead && guess) {
       room.tips=[...room.tips.filter(t=>t.id!==player.id), {id:player.id,text:guess}].slice(-8);
       return true;
     }
     if (player.id!==room.lead) return false;
-    if (type==='request' && room.clues.length<5 && action.open===room.clues.length) {
-      room.requested=true;
-      return true;
-    }
     if (type!=='guess' || !normalize(guess) || room.attempts.some(a=>normalize(a)===normalize(guess))) return false;
     room.attempts.push(guess);
     if (accepts(entry,guess)) finish(room,'correct',now);
@@ -239,19 +245,24 @@ function view(room, player, now) {
   const writer=player.id===room.informant;
   const done=phase==='score' || phase==='result';
   const item=room.deck[turn];
-  Object.assign(data,{category:item.category,file:String(turn+1).padStart(3,'0'),
+  Object.assign(data,{file:String(turn+1).padStart(3,'0'),
     lead:room.lead,informant:room.informant,limit:room.limit,value:value(room),
-    clues:room.clues,attempts:room.attempts});
+    clues:room.clues,attempts:room.attempts,clueLimit:clueLimit(room),banLimit:banLimit(room)});
+  if (opponent || writer || done || room.clues.length > 0) data.category=item.category;
   if (opponent || writer || done) data.answer=item.answer;
+  if (opponent || writer || done) data.extraBanUsed=room.extraBanUsed;
   if (opponent && (phase==='suggest' || phase==='vote')) {
     const responses=phase==='suggest' ? room.ideas : room.ballots;
     data.submitted=!!responses[player.id];
     data.ready=teamPlayers(room,1-active).filter(p=>responses[p.id]).length;
     if (phase==='vote') data.options=room.options;
   }
-  if (done || (phase==='play' && (opponent || writer))) data.banned=room.banned;
+  if (done || (phase==='play' && (opponent || writer))) {
+    data.banned=room.banned;
+  }
   if (phase==='play') {
     data.requested=room.requested;
+    data.extraBanUsed=room.extraBanUsed;
     if (!opponent) data.reminderIn=Math.max(0,room.remindAt-now);
     if (!opponent && !writer) data.tips=room.tips;
     if (player.id===host && stranded(room)) data.canSkip=true;

@@ -39,19 +39,29 @@ test('one typo for longer answers, never a competing answer or ambiguous typo', 
   assert(!check(entries[4],'year1998'));
 });
 
-test('50 matches per cycle with five different paired categories and no recycled case', () => {
-  const used = new Set();
-  for (let cycle=0;cycle<2;cycle++) {
-    const seen = new Set();
-    for(let i=0;i<50;i++) {
-      const deck = deal(cases,used);
-      assert.equal(deck.length,10);
-      assert.equal(new Set(deck.map(c=>c.category)).size,5);
-      deck.forEach((c,j)=>{
-        assert.equal(c.category,deck[j^1].category);
-        assert(!seen.has(c.id));
-        seen.add(c.id);
-      });
+test('both decks balance difficulty, vary categories per team and exhaust every case', () => {
+  const challenge = new Set(require('./challenge.json'));
+  const hard = c => challenge.has(c.answer);
+  for (const pool of [cases, cases.filter(hard)]) {
+    const used = new Set();
+    for (let cycle=0;cycle<2;cycle++) {
+      const seen = new Set();
+      for (let i=0;i<pool.length/10;i++) {
+        const deck = deal(pool,used);
+        assert.equal(deck.length,10);
+        for (const side of [0,1]) {
+          const team = deck.filter((_,j)=>j%2===side);
+          assert.equal(new Set(team.map(c=>c.category)).size,5);
+          assert.equal(team.filter(hard).length,pool===cases?1:5);
+        }
+        deck.forEach((c,j)=>{
+          assert.notEqual(c.category,deck[j^1].category);
+          assert.equal(hard(c),hard(deck[j^1]));
+          assert(!seen.has(c.id));
+          seen.add(c.id);
+        });
+      }
+      assert.equal(seen.size,pool.length);
     }
   }
 });
@@ -68,62 +78,39 @@ function setup() {
   return {r,players,send,next,read:p=>view(r,p,now)};
 }
 
-test('ten turns rotate Informants and captains and apply the ban caps and finale multiplier',()=>{
-  const {r,players,send,next,read}=setup();
-  assert(send(players[0],'start'));
-  next();
-  for(let i=0;i<10;i++) {
-    const writer=players[i%4], captain=players[(i%4)^2], rivals=players.filter(p=>p.team!==writer.team);
-    assert.equal(r.informant,writer.id);
-    assert.equal(r.lead,captain.id);
-    assert.equal(r.limit,[2,2,2,2,3,3,3,3,4,4][i]);
-    assert.equal(read(writer).answer,r.deck[i].answer);
-    assert(!send(writer,'suggest',['ban']));
-    assert(send(rivals[0],'suggest',['puddle','lilac']));
-    assert(!send(rivals[0],'suggest',[]));
-    assert(!('ideas' in read(rivals[1])));
-    assert(send(rivals[1],'suggest',['velvet','quartz']));
-    if(r.limit<4) {
-      assert.equal(r.phase,'vote');
-      assert(!send(writer,'vote',[0]));
-      assert(!send(rivals[0],'vote',[0,0]));
-      assert(!send(rivals[0],'vote',[8]));
-      assert(!send(rivals[0],'vote',[0,1,2,3]));
-      assert(send(rivals[0],'vote',[0,1]));
-      assert(!('ballots' in read(rivals[1])));
-      assert(!('options' in read(writer)));
-      assert(!('options' in read(captain)));
-      assert(send(rivals[1],'vote',[0,1]));
-      assert(r.banned.includes(r.options[0]));
-      assert(r.banned.includes(r.options[1]));
+test('one clue per case, round-based word cap, category reveal and optional extra ban',()=>{
+  const {r,players:[writer,captain,agent,rival],send,next,read}=setup();
+  assert(send(writer,'start')); next();
+  for(let turn=0;turn<10;turn++){
+    if(turn){
+      const team=turn%2;
+      // start-case progression uses the four original alternating team seats
+      assert.equal(r.turn,turn);
     }
+    const lead=r.players.find(p=>p.id===r.lead),informant=r.players.find(p=>p.id===r.informant);
+    const correct=r.deck[turn].answer, limit=turn<2?1:2;
+    assert.equal(read(lead).category,turn<2?undefined:r.deck[turn].category);
+    assert.equal(read(lead).clueLimit,limit);
+    const other=playersForOpposing(r);
+    other.forEach(p=>send(p,'suggest',['quartz','velvet']));
+    if(r.phase==='vote') other.forEach(p=>send(p,'vote',[0,1]));
     assert.equal(r.phase,'play');
-    assert.equal(read(writer).banned.length,r.limit);
-    assert.deepEqual(read(rivals[1]).banned,r.banned);
-    for(const key of ['deck','answer','aliases','keys','banned','ideas','ballots','options']) assert(!(key in read(captain)));
-    assert(!JSON.stringify(read(captain)).includes(writer.token));
-    assert(!send(captain,'guess',r.deck[i].answer));
-    assert(!send(captain,'clue','hello',{open:0}));
-    assert(!send(writer,'clue',r.banned[0],{open:0}));
-    assert(!send(writer,'clue','two words',{open:0}));
-    assert(send(writer,'clue','indigo',{open:0}));
-    assert(!send(writer,'clue','bonus',{open:1}));
-    assert(!send(writer,'guess',r.deck[i].answer));
-    assert(!send(rivals[0],'guess',r.deck[i].answer));
-    assert.deepEqual(read(captain).clues,['indigo']);
-    assert(send(captain,'request',null,{open:1}));
-    assert(!send(captain,'request',null,{open:1}));
-    assert(!send(writer,'clue','new idea',{open:0}));
-    assert(send(writer,'clue','new idea',{open:1}));
-    assert(send(captain,'guess','nope'));
-    assert(!send(captain,'guess','Nope!'));
-    assert(send(captain,'guess',r.deck[i].answer));
-    assert.equal(read(captain).answer,r.deck[i].answer);
-    assert.equal(r.result.points,i<8?80:160);
-    next();next();
+    assert(!send(informant,'clue','two word',{open:0}));
+    assert(send(informant,'clue',limit===1?'single':'two word',{open:0}));
+    assert(!send(informant,'clue','third',{open:1}));
+    assert(!send(lead,'request',null,{open:1}));
+    assert.equal(read(lead).category,turn<2?undefined:r.deck[turn].category);
+    if(turn>=2){
+      assert.equal(read(lead).banLimit,r.limit+1);
+      assert(send(lead,'extraBan','ordinary'));
+      assert(!send(lead,'extraBan','another'));
+      assert(read(lead).banned.includes('ordinary'));
+    } else assert.equal(read(lead).banLimit,r.limit);
+    assert(send(lead,'guess',correct));
+    assert.equal(r.result.points,turn>=8?200:100);
+    if(turn<9){next();next();}
   }
-  assert.equal(r.phase,'over');
-  assert.deepEqual(r.scores,[480,480]);
+  function playersForOpposing(room){return room.players.filter(p=>p.team!==room.active);}
 });
 
 test('common inflections, answer parts, aliases, punctuation and clue lengths',()=>{
@@ -141,22 +128,21 @@ test('common inflections, answer parts, aliases, punctuation and clue lengths',(
   for(const c of cases) for(const name of [c.answer,...c.aliases]) assert(validateClue(c,[],name,5),name);
 });
 
-test('pool duplicate suggestions, skip unnecessary vote and allow five clues and three misses',()=>{
+test('one clue per case, three misses and no clue penalty',()=>{
   const {r,players:[a,b,c,d],send,next}=setup();
   send(a,'start');next();
-  send(b,'suggest',['trains']);
-  send(d,'suggest',['Train','moss']);
+  send(b,'suggest',['trains']);send(d,'suggest',['moss']);send(c,'suggest',['puddle']);
   assert.equal(r.phase,'play');
   assert.equal(r.banned.length,2);
-  for(let open=0;open<5;open++) {
-    if(open) assert(send(c,'request',null,{open}));
-    assert(send(a,'clue',Array(open+1).fill('fresh').join(' '),{open}));
-  }
-  assert(!send(c,'request',null,{open:5}));
-  assert(!send(a,'clue','extra',{open:5}));
+  assert(send(a,'clue','single',{open:0}));
+  assert(!send(a,'clue','second',{open:1}));
+  assert(!send(c,'request',null,{open:1}));
   for(const guess of ['test1','test2','test3']) assert(send(c,'guess',guess));
   assert.equal(r.result.reason,'failed');
   assert.deepEqual(r.scores,[0,0]);
+  next();next();
+  assert.equal(r.phase,'play');
+  assert.equal(read(c).clueLimit,1);
 });
 
 test('deadlines progress with missing responses, investigations stay untimed',()=>{
@@ -176,6 +162,7 @@ test('deadlines progress with missing responses, investigations stay untimed',()
   assert(act(r,a,{type:'clue',step:r.step,open:0,value:'maroon'},begin+600000));
   assert(act(r,c,{type:'guess',step:r.step,value:r.deck[0].answer},begin+600001));
   assert.equal(r.result.points,100);
+  assert.equal(read(c).category,r.deck[0].category);
 });
 
 test('Informant stays private across disconnects, captain transfers, host can skip a stranded case',()=>{

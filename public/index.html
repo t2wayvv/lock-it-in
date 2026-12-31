@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lock It In Arcade</title>
   <link rel="stylesheet" href="/wolf-reveal.css">
+  <link rel="stylesheet" href="/speed-round.css">
   <link rel="stylesheet" href="/lock-show.css">
   <script>
     (function () {
@@ -311,6 +312,15 @@
     #nameDialog label { display:block; margin-top:18px; }
     #nameDialog input { font-size:16px; }
     #nameDialog .name-actions { display:flex; gap:10px; margin-top:16px; }
+    .faces { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; max-width:342px; margin:9px 0; }
+    .faces button { border-radius:12px; font-size:24px; padding:0; margin:0; min-height:44px; background:var(--surface-alt); border:2px solid transparent; }
+    .faces button:hover { border-color:var(--border); }
+    .faces button[aria-pressed=true] { border-color:var(--accent); background:var(--pill); }
+    .faces button:focus-visible { outline:2px solid var(--text); outline-offset:1px; }
+    #changeFace { margin:0 0 14px; }
+    #changeFace summary { cursor:pointer; color:var(--accent); font-size:14px; font-weight:700; padding:6px 0; width:fit-content; }
+    #myFace { font-size:22px; vertical-align:middle; }
+    @media(max-width:365px) { .faces {grid-template-columns:repeat(4,1fr);} }
     #nameDialog .secondary { width:auto; }
     #lobbyGameClassified { grid-column:1/-1; }
     #classifiedView.hidden, #endRoom.hidden { display:none!important; }
@@ -358,8 +368,8 @@
             <li>Choose host-picked prompts or Blind Random to reveal the question to everyone after the countdown. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
             <li>Each unique, accepted answer earns <strong>10 points</strong>.</li>
             <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. If the last wolves go out together, they get one life each.</li>
-            <li><strong>Sudden death:</strong> Two wolves on one life get 5, then 3, then 2 seconds. Only free-text prompts are allowed.</li>
-            <li><strong>Final Showdown:</strong> Lock in within 3 seconds. The first valid answer wins, even on a match. If neither answer counts, try again.</li>
+            <li><strong>Sudden death · Speed Round</strong> starts when two wolves have one life each. Both get the same question and 10 seconds to add as many answers as possible. The host can preview and pick it in Host picks mode. Blind Random hides it until play.</li>
+            <li>Submit one answer at a time. Each correct answer counts once per player, even if both players give it. Lists stay hidden until time runs out. The Speed Round alone decides the winner. Ties automatically trigger a different random question.</li>
             <li>Out of lives or joining Knockout mid-game? Watch the rest of the match and play in the next one.</li>
             <li><strong>Points Race:</strong> Highest score after the chosen number of rounds wins. Tied leaders share the win.</li>
           </ul>
@@ -367,8 +377,8 @@
         <div class="rules-box" style="grid-column:1/-1">
           <h4>Classified</h4>
           <ul>
-            <li>Teams take turns solving different cases in the same category. You have three guesses and no time limit.</li>
-            <li>Your Informant writes a one-word clue. Each extra clue allows another word and costs 20 of the 100 points.</li>
+            <li>Each team gets five different categories. You have three guesses per case and no time limit.</li>
+            <li>Each case has one clue. Round 1 allows one word. Rounds 2–5 allow up to two. The category appears with the clue from round 2 onward. The captain can add one extra forbidden word after that reveal.</li>
             <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
           </ul>
         </div>
@@ -494,6 +504,8 @@
           <p id="nameContext" class="hint"></p>
           <label for="nameInput">Display name</label>
           <input id="nameInput" required maxlength="18" autocomplete="nickname" placeholder="Your name" autofocus />
+          <div style="margin-top:14px">Choose your face</div>
+          <div class="faces" id="joinFaces" role="group" aria-label="Choose your face"></div>
           <div class="name-actions">
             <button type="button" class="secondary" id="nameCancel">Cancel</button>
             <button type="submit" id="nameConfirm">Join Room</button>
@@ -516,14 +528,15 @@
           <ul>
             <li>Earn <strong>10 points</strong> for an answer no one else picks.</li>
             <li>In Knockout, matches cost a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. In Points Race, the highest score wins.</li>
+            <li>Two wolves on one life each? In Speed Round, enter as many correct answers as you can in 10 seconds. Press Enter or Add after each. Most correct wins. Ties restart with a new question.</li>
             <li>Watch out for ⚠️ <strong>Trap Prompts</strong>!</li>
           </ul>
         </div>
         <div class="rules-box" style="grid-column:1/-1">
           <h4>Classified</h4>
           <ul>
-            <li>Teams take turns solving different cases in the same category. You have three guesses and no time limit.</li>
-            <li>Your Informant writes a one-word clue. Each extra clue allows another word and costs 20 of the 100 points.</li>
+            <li>Each team gets five different categories. You have three guesses per case and no time limit.</li>
+            <li>Each case has one clue. Round 1 allows one word. Rounds 2–5 allow up to two. The category appears with the clue from round 2 onward. The captain can add one extra forbidden word after that reveal.</li>
             <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
           </ul>
         </div>
@@ -531,7 +544,6 @@
     </div>
 
     <div id="gameScreen" class="hidden" data-is-host="false">
-      <div id="wolfDuel" class="trap-banner hidden" role="status"></div>
       <div id="wolfSpectator" class="rules-box hidden" role="status"></div>
       <div id="lobbyView" class="card hidden">
         <div class="room-box">
@@ -558,6 +570,10 @@
           </button>
         </div>
 
+        <details id="changeFace">
+          <summary><span id="myFace"></span> Change face</summary>
+          <div class="faces" id="lobbyFaces" role="group" aria-label="Change your face"></div>
+        </details>
         <h2 id="lobbyTitle">Lobby</h2>
         <div id="playerList"></div>
 
@@ -708,7 +724,7 @@
         <div id="wolfPlaySection" class="hidden">
           <div id="wolfTrapNotice" class="trap-banner hidden">⚠️ TRAP PROMPT: If everyone collides, nobody gets saved!</div>
           <h2 id="wolfPromptText" style="text-align:center;">Prompt</h2>
-          <div id="wolfLockCounter" class="hint" style="text-align:center; font-weight:700;">0 / 0 locked in</div>
+          <div id="wolfLockCounter" role="status" class="hint" style="text-align:center; font-weight:700;">0 / 0 locked in</div>
           <div id="wolfAnswerControls">
             <div id="wolfPlayerPicker" class="player-pick-grid hidden"></div>
             <div id="wolfTextWrap"><input id="wolfAnswerInput" maxlength="80" placeholder="Type unique answer fast..." autocomplete="off" /></div>
@@ -717,6 +733,7 @@
         </div>
       </div>
 
+      <section id="speedView" class="hidden" aria-label="Speed Round"></section>
       <div id="voteView" class="card hidden">
         <h2 id="stopBanner">Round Over!</h2>
         <div id="votingList"></div>
@@ -742,6 +759,7 @@
         <h1>🏆 Game Over</h1>
         <h2 id="winnerName" style="color:var(--gold);">Winner</h2>
         <div id="winnerScore" class="hint"></div>
+        <details id="speedReview" class="hidden"><summary>Review Speed Round answers</summary><div id="speedLists"></div></details>
         <div id="podiumRow" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0;"></div>
         <div id="finalStreaks" class="hint" hidden></div>
         <div id="finalScoreList" style="text-align:left;"></div>
@@ -754,6 +772,8 @@
   <dialog id="wolfReveal" aria-labelledby="wrTitle" aria-describedby="wrDetail wrLosses wrCount"></dialog>
   <dialog id="lockShow" aria-labelledby="lsTitle" aria-describedby="lsNames lsDetail"></dialog>
   <script src="/lock-show.js"></script>
+  <script src="/avatars.js"></script>
+  <script src="/speed-round.js"></script>
   <script src="/wolf-scenes.js"></script>
   <script src="/wolf-reveal.js"></script>
   <script src="/classified/scenes.js"></script>
@@ -932,7 +952,34 @@
     }
 
     function showRoomError(msg) { const el = document.getElementById('roomErrorMsg'); el.innerText = msg; el.classList.remove('hidden'); }
+    const FACE_KEY = 'arcade_avatar';
+    function facePicker(id, onPick) {
+      const grid = document.getElementById(id);
+      function select(face) {
+        grid.dataset.face = face;
+        for (const button of grid.children) button.setAttribute('aria-pressed', button.textContent === face);
+      }
+      for (const [face, label] of Object.entries(Avatars.faces)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = face;
+        button.setAttribute('aria-label', label);
+        button.onclick = () => { select(face); onPick?.(face); };
+        grid.append(button);
+      }
+      return select;
+    }
+    const selectJoinFace = facePicker('joinFaces');
+    const changeFace = document.getElementById('changeFace');
+    const selectLobbyFace = facePicker('lobbyFaces', face => {
+      socket.emit('setAvatar', face);
+      changeFace.open = false;
+      changeFace.querySelector('summary').focus();
+    });
     function promptForName(code) {
+      const saved = localStorage.getItem(FACE_KEY);
+      const faces = Object.keys(Avatars.faces);
+      selectJoinFace(Avatars.valid(saved) ? saved : faces[Math.floor(Math.random()*faces.length)]);
       document.getElementById('roomErrorMsg').classList.add('hidden');
       document.getElementById('nameContext').textContent = code
         ? 'Joining room ' + code + ' · This is how your friends will see you.'
@@ -966,9 +1013,10 @@
         return;
       }
       const code = nameDialog.dataset.code;
+      const avatar = document.getElementById('joinFaces').dataset.face;
       nameDialog.close();
-      if (code) socket.emit('joinGame', { roomCode:code, name, token:getRoomToken(code), session:roomSession(code) });
-      else socket.emit('createRoom', { name, token:getRoomToken('NEW') });
+      if (code) socket.emit('joinGame', { roomCode:code, name, avatar, token:getRoomToken(code), session:roomSession(code) });
+      else socket.emit('createRoom', { name, avatar, token:getRoomToken('NEW') });
     };
     function copyInviteLink() {
       const u = new URL(window.location.href); u.searchParams.set('room', activeRoomCode);
@@ -1464,13 +1512,14 @@
       if (joined && codeToVerify) {
         socket.emit(state?.phase==='LOBBY' ? 'joinGame' : 'verifyRoomSession', {
           roomCode: codeToVerify, isReconnect:true,
-          name: localStorage.getItem(STORAGE_NAME_KEY),
+          name: localStorage.getItem(STORAGE_NAME_KEY), avatar: state?.players[getRoomToken(codeToVerify)]?.avatar,
           token: getRoomToken(codeToVerify), session:roomSession(codeToVerify)
         });
       }
     });
 
     socket.on('disconnect', () => {
+      speedUI.stop();
       wolfReveal.close();
       lockShow.close();
       document.getElementById('lockPlaySection').classList.remove('locked');
@@ -1482,6 +1531,7 @@
     });
 
     socket.on('roomExpired', ({ roomCode, message }) => {
+      speedUI.stop();
       wolfReveal.close();
       lockShow.close();
       joined = false;
@@ -1562,8 +1612,10 @@
         hint = 'Everyone sees the question together after the countdown.';
         if (mixed && state.lwTrapInterval) hint += ' Traps never come back to back.';
         if (category === 'Traps') hint += ' Every regular round is a trap.';
-        if (state.lwMode === 'knockout') hint += ' Sudden death uses regular text questions only.';
       }
+      if (state.lwMode === 'knockout') hint += state.lwBlind
+        ? ' The 10-second Speed Round is also blind.'
+        : ' The host can preview and choose the Speed Round question. Tiebreaks are automatic.';
       field('lwDrawHint').textContent = hint;
     }
     function addBlankCategory() {
@@ -1635,6 +1687,7 @@
       return a;
     }
     function callStop() { socket.emit('callStop', getCurrentAnswers()); }
+    const speedUI=createSpeedRound(socket,playTone);
     document.getElementById('wolfAnswerInput').addEventListener('keydown', event => {
       if (event.key === 'Enter' && !event.isComposing && event.target.value.trim() &&
           !document.getElementById('wolfLockBtn').disabled) lockLoneWolfAnswer();
@@ -1648,6 +1701,7 @@
 
     socket.on('countdownTick', ({ count }) => { playTone(660, 0.08); document.getElementById('countdownNum').innerText = count; });
     socket.on('timerTick', ({ timeLeft, stopCalled }) => {
+      if (state?.lwDuel) return;
       if (stopCalled) updateLockPulse(timeLeft);
       const el = document.getElementById('timerDisplay');
       el.innerText = `${timeLeft}s`;
@@ -1705,7 +1759,7 @@
       let outHeading = false;
       return sorted.map(p => {
         const name = document.createElement('span');
-        name.textContent = p.name;
+        name.textContent = Avatars.label(p);
         const streak = p.streak >= 2 ? ` 🔥${p.streak}` : '';
         const score = `<strong>${p.score} pts</strong>`;
         if (!knockout) return `<div class="vote-item"><span>#${p.listRank} ${name.innerHTML}${streak}</span>${score}</div>`;
@@ -1719,7 +1773,7 @@
         }
         const lost = p.lostLifeRound === state.currentRound || votingPlayers?.[p.id]?.lives > p.lives;
         const note = p.eliminatedRound === state.currentRound ? 'Eliminated this round'
-          : lost && state.lwSuddenDeath ? 'Sudden death · 1 life restored' : lost ? '−1 life' : '';
+          : lost && state.lwSuddenDeath ? '1 life restored' : lost ? '−1 life' : '';
         const you = p.id === myToken ? ' <span class="wolf-you">You</span>' : '';
         return `${heading ? `<h3 class="wolf-heading">${heading}</h3>` : ''}
           <div class="vote-item wolf-row${p.eliminated ? ' out' : ''}">
@@ -1739,7 +1793,7 @@
       return top.map(p => {
         const medal = medals[p.rank - 1];
         const streakTag = (p.streak || 0) >= 2 ? ` · 🔥${p.streak}` : '';
-        return `<div class="rules-box" style="text-align:center;"><div style="font-size:20px;">${medal}</div><strong>${p.name}</strong><div class="hint" style="margin:2px 0 0;">${p.score} pts${streakTag}</div></div>`;
+        return `<div class="rules-box" style="text-align:center;"><div style="font-size:20px;">${medal}</div><strong>${escapeHtml(Avatars.label(p))}</strong><div class="hint" style="margin:2px 0 0;">${p.score} pts${streakTag}</div></div>`;
       }).join('');
     }
     socket.on('stateUpdate', (newState) => {
@@ -1755,13 +1809,11 @@
 
       const knockout = state.gameType === 'lone-wolf' && state.lwMode === 'knockout';
       const me = state.players[myToken];
+      if (me && Avatars.valid(me.avatar) && previous?.players[myToken]?.avatar !== me.avatar) {
+        localStorage.setItem(FACE_KEY, me.avatar);
+      }
       const duel = state.lwDuel;
-      const duelTitle = duel?.showdown ? '🔥 Final Showdown' : `⚡ Sudden Death ${duel?.stage ?? ''}`;
-      const duelBanner = document.getElementById('wolfDuel');
-      duelBanner.classList.toggle('hidden', !duel);
-      duelBanner.textContent = !duel ? '' : duel.showdown
-        ? '3 seconds · First valid lock wins, even if both answers match.'
-        : `${duel.seconds} seconds · Free text only. ${duel.stage === 3 ? 'Still tied? Final Showdown is next.' : 'The clock gets shorter if both survive.'}`;
+      const duelTitle = '⚡ Speed Round';
       const watching = knockout && !!(me?.spectator || me?.eliminated);
       const contenders = players.filter(p => {
         if (knockout && (p.spectator || p.eliminated)) return false;
@@ -1783,20 +1835,25 @@
       document.getElementById('gameBadge').innerText = teamGame ? 'Classified' : state.gameType === 'lone-wolf' ? 'Lone Wolf' : 'Lock It In';
       document.getElementById('roundBadge').classList.toggle('hidden', teamGame || state.phase === 'LOBBY');
       document.getElementById('roundBadge').innerText = duel ? duelTitle : state.lwSuddenDeath
-        ? '⚡ Sudden Death'
+        ? '1 life restored'
         : `Round ${state.currentRound}${state.gameType === 'lock-it-in' ? ` / ${state.totalRounds}` : ''}`;
 
-      ['lobbyView', 'pickPromptView', 'countdownView', 'playView', 'voteView', 'boardView', 'gameOverView'].forEach(id => {
-        if (id === 'playView' && state.phase === 'PLAYING') return;
+      ['lobbyView', 'pickPromptView', 'countdownView', 'playView', 'voteView', 'speedView', 'boardView', 'gameOverView'].forEach(id => {
+        if (id === 'playView' && !duel && state.phase === 'PLAYING') return;
+        if (id === 'speedView' && duel && (state.phase.startsWith('SPEED_') || ['COUNTDOWN','PLAYING'].includes(state.phase))) return;
         document.getElementById(id).classList.add('hidden');
       });
 
       wolfReveal.show(state);
       lockShow.show(state, myToken);
-      if (state.phase === 'REVEAL' || state.lockResults) return;
+      if (state.phase === 'REVEAL' || state.lockResults) { speedUI.stop(); return; }
+      if (speedUI.show(state,isHost,watching)) return;
 
       if (state.phase === 'LOBBY') {
         document.getElementById('lobbyView').classList.remove('hidden');
+        if (prevPhase !== 'LOBBY') changeFace.open = false;
+        document.getElementById('myFace').textContent = me?.avatar || '';
+        selectLobbyFace(me?.avatar);
         syncHostLetterSelect(state.allowedLetters);
         const letterWrap = document.getElementById('letterPickWrap');
         if (letterWrap) letterWrap.classList.toggle('hidden', state.gameType === 'lone-wolf');
@@ -1812,7 +1869,7 @@
         document.getElementById('lockItInSettings').classList.toggle('hidden', state.gameType !== 'lock-it-in');
         document.getElementById('loneWolfSettings').classList.toggle('hidden', state.gameType !== 'lone-wolf');
         document.getElementById('playerList').innerHTML = players.map(p =>
-          `<span class="pill ${p.connected === false ? 'offline' : ''}">${p.name}${p.id === state.hostId ? ' 👑' : ''} (${p.score} pts)${livesBadge(p)}</span>`
+          `<span class="pill ${p.connected === false ? 'offline' : ''}">${escapeHtml(Avatars.label(p))}${p.id === state.hostId ? ' 👑' : ''} (${p.score} pts)${livesBadge(p)}</span>`
         ).join('');
         for (const button of packBar.children) {
           const pack = CATEGORY_PACKS[button.textContent];
@@ -1852,7 +1909,7 @@
         const candidates = players.filter(p => p.connected !== false && p.id !== myToken);
         if (isHost && candidates.length > 0) {
           transferBox.classList.remove('hidden');
-          transferSelect.innerHTML = candidates.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+          transferSelect.innerHTML = candidates.map(p => `<option value="${p.id}">${escapeHtml(Avatars.label(p))}</option>`).join('');
         } else {
           transferBox.classList.add('hidden');
         }
@@ -1863,8 +1920,6 @@
         document.getElementById('pickPromptTitle').innerText = `Round ${state.currentRound} — Choose Prompt`;
         document.getElementById('waitingPromptMsg').classList.toggle('hidden', isHost);
 
-        document.getElementById('pickPromptType').disabled = !!duel;
-        document.getElementById('pickPromptTrap').disabled = !!duel;
         const category = document.getElementById('wolfCategory');
         const newRound = prevPhase !== 'PICK_PROMPT';
         if (newRound) {
@@ -1883,8 +1938,8 @@
 
       if (state.phase === 'COUNTDOWN') {
         document.getElementById('countdownView').classList.remove('hidden');
-        document.getElementById('countdownHint').textContent = duel ? duelTitle : state.gameType === 'lone-wolf' && state.lwBlind ? 'BLIND RANDOM · GET READY' : 'GET READY';
-        document.getElementById('countdownLetter').innerText = duel ? duel.seconds + 's' : state.currentLetter;
+        document.getElementById('countdownHint').textContent = state.gameType === 'lone-wolf' && state.lwBlind ? 'BLIND RANDOM · GET READY' : 'GET READY';
+        document.getElementById('countdownLetter').innerText = state.currentLetter;
         document.getElementById('countdownNum').innerText = state.countdownLeft;
       }
 
@@ -1905,7 +1960,7 @@
         }
 
         if (isWolf) {
-          if (prevPhase !== 'PLAYING') {
+          if (prevPhase !== 'PLAYING' || previous.currentRound !== state.currentRound) {
             selectedWolfPlayer = '';
             document.getElementById('wolfAnswerInput').value = '';
             document.getElementById('wolfAnswerInput').disabled = false;
@@ -1921,20 +1976,12 @@
           const isPlayerPrompt = state.lwPromptType === 'player';
           document.getElementById('wolfPlayerPicker').classList.toggle('hidden', !isPlayerPrompt);
           document.getElementById('wolfTextWrap').classList.toggle('hidden', isPlayerPrompt);
-          if (duel) {
-            const lockedIn = state.lwLockOrder.includes(myToken);
-            const field = document.getElementById('wolfAnswerInput');
-            field.disabled = lockedIn;
-            document.getElementById('wolfLockBtn').disabled = lockedIn;
-            document.getElementById('wolfLockBtn').textContent = lockedIn ? 'Locked In ✓' : 'Lock In Answer';
-            if (!lockedIn && prevPhase !== 'PLAYING') field.focus();
-          }
           if (isPlayerPrompt) {
             document.getElementById('wolfPlayerPicker').replaceChildren(...contenders.map(p => {
               const pick = document.createElement('button');
               pick.type = 'button';
               pick.className = 'player-pick-btn' + (selectedWolfPlayer === p.name ? ' selected' : '');
-              pick.textContent = p.name;
+              pick.textContent = Avatars.label(p);
               pick.onclick = () => {
                 selectedWolfPlayer = p.name;
                 socket.emit('submitLoneWolfAnswer', { answer:selectedWolfPlayer, lock:false });
@@ -1954,16 +2001,14 @@
             const g = state.lwGroups[p.id];
             if (!state.lwRejected[p.id] && g && g !== '__BLANK__') grpCounts[g] = (grpCounts[g] || 0) + 1;
           });
-          const fastest = duel?.showdown && state.lwLockOrder.find(id =>
-            contenders.some(p => p.id === id) && state.lwAnswers[id] && !state.lwRejected[id]);
           document.getElementById('votingList').innerHTML = contenders.map(p => {
             const ans = state.lwAnswers[p.id] || '';
             const g = state.lwGroups[p.id] || '';
             const rej = !!state.lwRejected[p.id] || !ans;
-            const isUnique = duel?.showdown ? p.id === fastest : !rej && g && grpCounts[g] === 1;
+            const isUnique = !rej && g && grpCounts[g] === 1;
             const reason = !ans ? 'NO ANSWER' : rej ? 'REJECTED'
-              : duel?.showdown ? 'LATER' : `MATCH ×${grpCounts[g]}`;
-            const verdict = isUnique ? (duel?.showdown ? 'FIRST VALID' : 'UNIQUE')
+              : `MATCH ×${grpCounts[g]}`;
+            const verdict = isUnique ? 'UNIQUE'
               : `${reason} · ${knockout ? '−1 LIFE' : '0 PTS'}`;
             const penalty = isUnique ? '' : rej ? 'wolf-penalty wolf-missed' : 'wolf-penalty';
             const vetoes = (state.vetoes && state.vetoes[p.id]) ? state.vetoes[p.id] : [];
@@ -1973,7 +2018,7 @@
             const hostBtn = (isHost && state.lwAnswers[p.id])
               ? `<button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}' })">${rej ? 'Accept' : 'Reject'}</button>` : '';
             return `<div class="vote-item ${penalty}">
-              <div><strong>${escapeHtml(p.name)}</strong>${livesBadge(p)}${p.connected === false ? ' (offline)' : ''}
+              <div><strong>${escapeHtml(Avatars.label(p))}</strong>${livesBadge(p)}${p.connected === false ? ' (offline)' : ''}
                 ${ans ? `<div class="wolf-answer">${escapeHtml(ans)}</div>` : ''}</div>
               <div class="vote-controls"><span class="badge-pts">${verdict}</span>${hostBtn}${vetoBtn}</div>
             </div>`;
@@ -2023,7 +2068,7 @@
               </select>
               <button class="vote-btn ${rej ? 'secondary' : 'danger'}" onclick="socket.emit('toggleReject', { targetId: '${p.id}', catIdx: ${idx} })">${rej ? 'Accept' : 'Reject'}</button>
             ` : '';
-            html += `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${p.name}</strong>: ${ans || '<em>(blank)</em>'}</div><div class="vote-controls">${ptsBadge}${hostCtrl}${vetoBtn}</div></div>`;
+            html += `<div class="vote-item ${rej ? 'rejected' : ''}"><div><strong>${escapeHtml(Avatars.label(p))}</strong>: ${ans || '<em>(blank)</em>'}</div><div class="vote-controls">${ptsBadge}${hostCtrl}${vetoBtn}</div></div>`;
           });
         });
         document.getElementById('votingList').innerHTML = html;
@@ -2064,10 +2109,18 @@
           winners = sorted.filter(p => p.rank === 1);
         }
         const winner = winners[0];
-        document.getElementById('winnerName').innerText = winners.map(p => p.name).join(', ') || 'Nobody';
+        document.getElementById('winnerName').innerText = winners.map(Avatars.label).join(', ') || 'Nobody';
         document.getElementById('winnerScore').innerText = winners.length > 1
           ? `Joint winners · ${winner.score} pts each`
           : `${winner?.score ?? 0} pts${livesBadge(winner || {})}`;
+        const review = document.getElementById('speedReview');
+        review.classList.toggle('hidden',!state.speedResult);
+        if (prevPhase !== 'GAMEOVER') review.open = false;
+        if (state.speedResult) {
+          speedUI.results(document.getElementById('speedLists'),state);
+          const [first,second] = state.speedResult.rows;
+          document.getElementById('winnerScore').innerText = 'Speed Round · '+first.points+' – '+second.points;
+        }
         const podiumEl = document.getElementById('podiumRow');
         podiumEl.style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(1, sorted.length))}, minmax(0, 1fr))`;
         podiumEl.innerHTML = renderPodium(sorted);
