@@ -106,7 +106,7 @@ test('one clue per case, round-based word cap, category reveal and optional extr
       assert(!send(lead,'extraBan','another'));
       assert(read(lead).banned.includes('ordinary'));
       assert(read(informant).banned.includes('ordinary'));
-      assert.equal(r.banned.length,r.limit+1);
+      assert.equal(read(lead).banned.length,r.limit+1);
     } else assert.equal(read(lead).banLimit,r.limit);
     assert(send(lead,'guess',correct));
     assert.equal(r.result.points,turn>=8?200:100);

@@ -212,11 +212,9 @@ function makeGame(cases) {
     if (!room.clues.length) return false;
     const guess=clean(input,80);
     if (type==='extraBan' && player.id===room.lead && room.turn>=2 && room.clues.length && !room.extraBanUsed) {
-      const word=clean(input,24);
-      const error=validateIdeas(entry,[word]);
-      if (error || room.banned.some(w=>normalize(w)===normalize(word))) { reject(error || 'That word is already blocked.'); return false; }
-      room.extraBan=word.toLowerCase();
-      room.banned.push(room.extraBan);
+      const error=validateIdeas(entry,[input]);
+      if (error || room.banned.some(w=>normalize(w)===normalize(clean(input,24)))) { reject(error || 'That word is already blocked.'); return false; }
+      room.banned.push(clean(input,24).toLowerCase());
       room.extraBanUsed=true;
       return true;
     }
