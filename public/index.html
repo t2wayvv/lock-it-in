@@ -568,6 +568,9 @@
           <button type="button" id="lobbyGameClassified" class="game-choice" onclick="switchGame('classified')">
             Classified <small>Teams · Secret clues and forbidden words · 4–15 players</small>
           </button>
+          <button type="button" id="lobbyGameSniper" class="game-choice" onclick="switchGame('sniper')">
+            SNIPER <small>Secret shots · Ricochets · Last player standing · 4–10 players</small>
+          </button>
         </div>
 
         <details id="changeFace">
@@ -672,6 +675,7 @@
       </div>
 
       <div id="classifiedView" class="hidden"></div>
+      <div id="sniperView" class="hidden"></div>
       <button class="secondary hidden host-only" id="endRoom">End room for everyone</button>
       <div id="pickPromptView" class="card hidden">
         <h2 id="pickPromptTitle">Pick Round Prompt</h2>
@@ -778,11 +782,41 @@
   <script src="/wolf-reveal.js"></script>
   <script src="/classified/scenes.js"></script>
   <script src="/classified/client.js"></script>
+  <style>
+    #sniperView .sniper-actions,#sniperView .sniper-targets { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    #sniperView .sniper-actions button,#sniperView .sniper-targets button { width:auto; flex:1 1 130px; transition:transform .16s ease,filter .16s ease,box-shadow .16s ease; }
+    #sniperView .sniper-actions button:hover,#sniperView .sniper-targets button:hover { transform:translateY(-2px); filter:brightness(1.15); }
+    #sniperView .sniper-actions button.selected { outline:3px solid var(--accent); box-shadow:0 0 18px color-mix(in srgb,var(--accent) 45%,transparent); }
+    #sniperView .sniper-heading { display:flex; justify-content:space-between; align-items:center; letter-spacing:.08em; }
+    #sniperView .sniper-heading span,#sniperView .sniper-kicker { font-size:11px; opacity:.72; letter-spacing:.16em; }
+    #sniperView .sniper-status { display:flex; flex-wrap:wrap; gap:6px; }
+    #sniperView .sniper-player { transition:opacity .3s ease,transform .3s ease,filter .3s ease; }
+    #sniperView .sniper-player.is-out { opacity:.45; filter:grayscale(1); text-decoration:line-through; animation:sniperOut .48s ease both; }
+    #sniperView .sniper-player.is-you { box-shadow:0 0 0 1px var(--accent); }
+    #sniperView .sniper-story { display:grid; gap:8px; padding:22px 18px; margin:14px 0; border:1px solid var(--accent); border-radius:12px; text-align:center; font-size:clamp(20px,4vw,36px); font-weight:900; background:radial-gradient(ellipse at center,rgba(229,9,20,.14),transparent 72%); }
+    #sniperView .sniper-story.kind-direct_ricochet,#sniperView .sniper-story.kind-last_breath_save { border-color:#ffc247; text-shadow:0 0 20px rgba(255,194,71,.45); }
+    #sniperView .sniper-story.kind-last_breath_hit,#sniperView .sniper-story.kind-elimination { border-color:#f34b4b; background:radial-gradient(ellipse at center,rgba(243,75,75,.22),transparent 75%); }
+    #sniperView .sniper-enter { animation:sniperReveal .52s cubic-bezier(.18,.8,.2,1) both; }
+    #sniperView .sniper-countdown { display:flex; align-items:center; justify-content:center; gap:14px; margin:16px auto; color:#fff; }
+    #sniperView .sniper-count-number { display:grid; place-items:center; width:76px; height:76px; border:3px solid var(--accent); border-radius:50%; font-size:40px; font-weight:950; animation:sniperPulse 1s ease-in-out infinite; }
+    #sniperView .sniper-countdown.is-urgent .sniper-count-number { border-color:#ff4d4d; color:#ff7373; animation:sniperUrgent .45s ease-in-out infinite alternate; }
+    #sniperView .sniper-countdown strong { letter-spacing:.1em; }
+    #sniperView .sniper-wait { text-align:center; animation:sniperWait 1.2s ease-in-out infinite alternate; }
+    @keyframes sniperReveal { from { opacity:0; transform:translateY(14px) scale(.96); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
+    @keyframes sniperPulse { 50% { transform:scale(1.08); box-shadow:0 0 24px rgba(229,9,20,.45); } }
+    @keyframes sniperUrgent { to { transform:scale(1.12); box-shadow:0 0 26px rgba(255,40,40,.7); } }
+    @keyframes sniperOut { 0% { transform:scale(1.14); } 100% { transform:scale(1); } }
+    @keyframes sniperWait { to { opacity:.45; } }
+    @media (prefers-reduced-motion:reduce) { #sniperView *,#sniperView *::before,#sniperView *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; transition-duration:.01ms!important; } }
+    #sniperView [data-notice]:not([data-notice=""])::after { content:attr(data-notice); display:block; color:var(--flag); margin-top:8px; }
+  </style>
+  <script src="/sniper/client.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
     let state = null;
     let classifiedUI;
+    let sniperUI;
     const classifiedView = document.getElementById('classifiedView');
     function hideClassified() {
       classifiedView.classList.add('hidden');
@@ -795,6 +829,12 @@
       classifiedUI.board(board);
     });
     socket.on('classifiedNotice', message => classifiedUI?.notice(message));
+    socket.on('sniperBoard', board => {
+      if (!joined || state?.gameType !== 'sniper' || board.code !== activeRoomCode) return;
+      const el=document.getElementById('sniperView'); el.classList.remove('hidden');
+      sniperUI ??= mountSniper(el,socket); sniperUI.board(board);
+    });
+    socket.on('sniperNotice', message => sniperUI?.notice(message));
     document.getElementById('endRoom').onclick=()=>{
       if (confirm('Close this room and disconnect everyone?')) socket.emit('endRoom');
     };
@@ -1862,6 +1902,7 @@
         document.getElementById('lobbyHostCaption').innerText = `Host: ${state.hostName || '---'}${hostAwayText}${isHost ? ' (You)' : ''}`;
         document.getElementById('lobbyTitle').classList.toggle('hidden',teamGame);
         document.getElementById('lobbyGameClassified').classList.toggle('active',teamGame);
+        document.getElementById('lobbyGameSniper').classList.toggle('active', state.gameType === 'sniper');
         document.getElementById('individualControls').classList.toggle('hidden',teamGame);
         document.getElementById('playerList').classList.toggle('hidden',teamGame);
         document.getElementById('lobbyGameLock').classList.toggle('active', state.gameType === 'lock-it-in');

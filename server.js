@@ -12,6 +12,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const classified = require('./classified/socket')(io,broadcastRoomState);
+const sniper = require('./sniper/socket')(io,broadcastRoomState);
 const { randomUUID } = require('node:crypto');
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -139,7 +140,7 @@ function drawPromptHand(room, count = 6) {
 }
 
 function createRoom(code, gameType = 'lock-it-in') {
-  const validGame = ['classified','lone-wolf'].includes(gameType) ? gameType : 'lock-it-in';
+  const validGame = ['classified','lone-wolf','sniper'].includes(gameType) ? gameType : 'lock-it-in';
   const room = {
     code,
     gameType: validGame,
@@ -324,6 +325,7 @@ function serializeRoomState(room) {
 function broadcastRoomState(room) {
   io.to(room.code).emit('stateUpdate', serializeRoomState(room));
   if (room.gameType==='classified') classified.sync(room);
+  if (room.gameType==='sniper') sniper.sync(room);
 }
 
 function findPlayerInRoom(room, socketId) {
@@ -825,7 +827,7 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'LOBBY') return;
     if (!ensureHost(room, socket, currentRoomCode)) return;
 
-    if (!['classified','lone-wolf','lock-it-in'].includes(gameType)) return;
+    if (!['classified','lone-wolf','sniper','lock-it-in'].includes(gameType)) return;
     room.gameType = gameType;
     room.currentRound = 0;
     room.lwSuddenDeath = false;
@@ -838,6 +840,13 @@ io.on('connection', (socket) => {
     if (room?.gameType!=='classified' || !room.classified) return;
     const found=findPlayerInRoom(room,socket.id);
     if (found) classified.action(room,found.player,socket,payload);
+  });
+
+  socket.on('sniperAction', payload => {
+    const room=rooms.get(currentRoomCode);
+    if (room?.gameType!=='sniper') return;
+    const found=findPlayerInRoom(room,socket.id);
+    if (found) sniper.action(room,found.player,socket,payload);
   });
 
   socket.on('endRoom', () => {
