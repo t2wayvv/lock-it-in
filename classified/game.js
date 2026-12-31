@@ -216,8 +216,8 @@ function makeGame(cases) {
       const error=validateIdeas(entry,[word]);
       if (error || room.banned.some(w=>normalize(w)===normalize(word))) { reject(error || 'That word is already blocked.'); return false; }
       room.extraBan=word.toLowerCase();
-      room.extraBanUsed=true;
       room.banned.push(room.extraBan);
+      room.extraBanUsed=true;
       return true;
     }
     if (type==='tip' && player.id!==room.lead && guess) {
@@ -257,9 +257,7 @@ function view(room, player, now) {
     data.ready=teamPlayers(room,1-active).filter(p=>responses[p.id]).length;
     if (phase==='vote') data.options=room.options;
   }
-  if (done || (phase==='play' && (opponent || writer))) {
-    data.banned=room.banned;
-  }
+  if (done || (phase==='play' && (opponent || writer))) data.banned=room.banned;
   if (phase==='play') {
     data.requested=room.requested;
     data.extraBanUsed=room.extraBanUsed;
