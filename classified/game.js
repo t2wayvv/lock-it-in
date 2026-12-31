@@ -257,7 +257,7 @@ function view(room, player, now) {
     data.ready=teamPlayers(room,1-active).filter(p=>responses[p.id]).length;
     if (phase==='vote') data.options=room.options;
   }
-  if (done || (phase==='play' && (opponent || writer))) data.banned=room.banned;
+  if (done || (phase==='play' && (opponent || writer || (player.team===active && player.id!==room.informant)))) data.banned=room.banned;
   if (phase==='play') {
     data.requested=room.requested;
     data.extraBanUsed=room.extraBanUsed;
