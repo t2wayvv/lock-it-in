@@ -56,16 +56,25 @@ input{font-size:16px}
 .good{color:var(--green)}
 .track{background:#ffffff19;height:4px;margin:12px 0 18px;border-radius:4px;overflow:hidden}
 .track i{display:block;height:100%;background:var(--team);transform-origin:left}
-.clue{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 0;border-top:1px dashed #30322342;font-size:clamp(14px,3.8vw,16px);font-weight:600;line-height:1.28}
-.clue b{color:#7d4a19;font:700 13px monospace;width:32px;flex-shrink:0}
-.clue span{flex:1}
-.clue.sealed span{flex:none;color:transparent;background:#222823;height:12px;transform:rotate(-.8deg);width:56%}
-.clue.sealed:after{content:"";background:#222823;height:12px;width:14%}
-.clue.sealed:nth-child(even) span{width:44%;transform:rotate(1deg)}
+.clue{margin:12px 0;padding:12px 0;border-block:1px dashed #30322342;font-size:clamp(22px,6vw,34px);font-weight:850;line-height:1.2;overflow-wrap:anywhere}
+.clue.sealed{font-size:15px;font-weight:600;color:#636049}
+.clue span{display:block}
 .clue.new span{animation:unseal .5s ease-out}
 @keyframes unseal{0%{background:#171c1c;color:transparent;clip-path:inset(0 100% 0 0)}50%{background:#171c1c;color:transparent}100%{clip-path:inset(0);background:transparent}}
 .file{padding:15px 18px;margin:26px 0 13px}
 .file h2{margin-top:5px}
+.mission-settings,.bonus{border-top:1px solid var(--edge);margin-top:14px}
+.mission-settings summary,.bonus summary{cursor:pointer;padding:12px 0;font-weight:650}
+#bonusBan{display:flex;gap:8px;margin-bottom:12px}
+#bonusBan input{flex:1;min-width:0;margin:0}
+#bonusBan button{width:auto}
+.team,.scores>div,.team form{min-width:0}
+.team input{min-width:0}
+.team button{font-size:14px;padding-inline:8px}
+#start{font-size:16px}
+#shuffle{font-size:14px}
+#playClock{margin-bottom:16px}
+@media(max-width:390px){.team h3{font-size:18px}.team form{gap:6px}.team li{font-size:13px}}
 .secret{color:#1a1711;background:var(--gold);border-radius:7px;padding:12px 15px;margin-bottom:16px}
 .secret small{color:inherit}
 .secret strong{display:block;font-size:26px;margin-top:3px}
@@ -133,8 +142,6 @@ dialog h2{margin:12px 0}
   header button{font-size:12px;padding:6px}
   .team{padding:9px}
   .line{gap:5px}
-  .clue.sealed span{flex:1}
-  .clue.sealed:after{width:9%}
   .file{padding:13px;margin:20px 0 10px}
   .envelope:after{width:78px}
   .scores>div{padding:8px}

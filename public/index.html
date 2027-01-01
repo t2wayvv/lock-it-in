@@ -15,28 +15,16 @@
     })();
   </script>
   <style>
-    :root {
-      --bg: #0f172a; --surface: #1e293b; --surface-alt: #0f172a; --pill: #334155;
-      --border: #334155; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
-      --accent-hover: #7dd3fc; --accent-ink: #0f172a; --gold: #fbbf24; --danger: #f43f5e;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
-    }
-    :root[data-theme="light"] {
-      --bg: #f1f5f9; --surface: #ffffff; --surface-alt: #f8fafc; --pill: #e2e8f0;
-      --border: #cbd5e1; --text: #0f172a; --muted: #475569; --accent: #0284c7;
-      --accent-hover: #0369a1; --accent-ink: #ffffff; --gold: #b45309; --danger: #e11d48;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-    }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 16px; }
-    .app { width: 100%; max-width: 680px; }
+    .app { width:100%; max-width:760px; min-width:0; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .top-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .badge-chip { background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .badge-chip { background:var(--surface-alt); border:1px solid var(--border); border-radius:6px; font-weight:700; color:var(--text); }
     .icon-btn { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
     .notice-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(251, 191, 36, 0.16); border: 1px solid var(--gold); color: var(--text); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
     .notice-banner button { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; background: var(--pill); color: var(--text); }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:clamp(16px,3.8vw,28px); margin-bottom:16px; box-shadow:var(--shadow); }
     h1, h2, h3 { margin-top: 0; }
     input, select, button { font-size: 16px; border-radius: 8px; border: none; padding: 12px; }
     input, select { width: 100%; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); margin-top: 6px; }
@@ -46,25 +34,19 @@
     button.veto-btn { background: #d97706; color: #fff; width: auto; margin: 0; padding: 6px 10px; font-size: 12px; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     #gameScreen:not([data-is-host="true"]) .host-only { display: none !important; }
-    .game-picker, .join-grid, .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-    @media (max-width: 560px) { .game-picker, .join-grid, .grid-2 { grid-template-columns: 1fr; } }
-    .game-choice { text-align: left; margin: 0; padding: 12px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); border-radius: 10px; }
-    .game-choice.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
-    .game-choice small { display: block; color: var(--muted); font-weight: 500; margin-top: 4px; }
-    .room-box { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-alt); border: 1px solid var(--border); padding: 12px; border-radius: 10px; margin-bottom: 14px; }
-    .room-code-text { font-size: 20px; font-weight: 900; letter-spacing: 2px; color: var(--accent); }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:8px; }
+    @media (max-width:560px) { .grid-2 { grid-template-columns:1fr; } }
+    .room-box { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; background:var(--surface-alt); border:1px solid var(--border); padding:14px; border-radius:9px; margin-bottom:14px; }
+    .room-code-text { font-size:26px; font-weight:900; letter-spacing:.1em; color:var(--text); }
     .room-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .room-actions button { width: auto; margin: 0; padding: 8px 12px; font-size: 13px; }
-    .pill { display: inline-block; background: var(--pill); padding: 6px 12px; border-radius: 999px; margin: 4px; font-size: 14px; }
+    .pill { display:inline-block; background:var(--pill); padding:6px 12px; border-radius:6px; font-size:14px; overflow-wrap:anywhere; }
     .pill.offline { opacity: 0.55; border: 1px dashed var(--muted); }
     .fw-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:14px 0; padding:16px 10px; background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; }
     .fw-word { width:100%; min-width:0; min-height:62px; margin:0; padding:7px 5px; background:var(--surface); color:var(--text); border:2px solid var(--border); font-weight:800; font-size:clamp(10px,2.8vw,15px); line-height:1.1; white-space:normal; overflow-wrap:anywhere; word-break:normal; }
-    .fw-word:nth-child(n+5):nth-child(-n+8), .fw-word:nth-child(n+13):nth-child(-n+16) { transform:translateX(4px); }
-    .fw-word.selected { border-color:var(--accent); background:rgba(56,189,248,.16); }
     .fw-word.solved { opacity:.38; cursor:default; }
     .fw-linkers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .fw-linker { margin:0; text-align:left; background:var(--surface-alt); color:var(--text); border:2px solid var(--border); }
-    .fw-linker.selected { border-color:var(--gold); background:rgba(251,191,36,.12); }
     .fw-solved-groups { display:grid; gap:8px; margin:12px 0; }
     .fw-solved-group { padding:12px; border:1px solid var(--accent); border-radius:10px; background:rgba(56,189,248,.08); }
     @keyframes fwPop { 0% { opacity:0; transform:scale(.82) translateY(8px); } 70% { transform:scale(1.04); } 100% { opacity:1; transform:scale(1) translateY(0); } }
@@ -133,25 +115,24 @@
       }
     }
     .fw-reveal { border:1px solid var(--danger); border-radius:10px; padding:12px; margin-top:12px; animation:fwPop .45s ease-out; }
-    @media(max-width:420px) { .fw-grid { gap:6px; padding:12px 6px; } .fw-word { min-height:56px; padding:5px 3px; font-size:clamp(10px,3vw,12px); } .fw-word:nth-child(n+5):nth-child(-n+8), .fw-word:nth-child(n+13):nth-child(-n+16) { transform:translateX(2px); } }
+    @media(max-width:420px) { .fw-grid { gap:6px; padding:12px 6px; } .fw-word { min-height:56px; padding:5px 3px; font-size:clamp(10px,3vw,12px); } }
     .wolf-picker-tools { display:flex; gap:8px; align-items:stretch; margin-top:6px; }
     .wolf-picker-tools select { flex:1; min-width:0; margin:0; }
     .wolf-picker-tools button { width:auto; margin:0; padding:8px 12px; font-size:14px; }
-    .prompt-cards { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
+    .prompt-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
     .prompt-card { text-align: left; margin: 0; padding: 12px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); border-radius: 10px; }
-    .prompt-card.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
     .player-pick-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .player-pick-btn { width: auto; margin: 0; padding: 10px 14px; font-size: 14px; background: var(--surface-alt); color: var(--text); border: 2px solid var(--border); }
-    .player-pick-btn.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.18); }
+    .player-pick-btn.selected { border-color:var(--accent); background:rgba(229,9,20,.14); }
     .big-letter { font-size: 64px; font-weight: 900; color: var(--accent); text-align: center; line-height: 1; }
     .timer { font-size: 28px; font-weight: 800; text-align: center; color: var(--gold); margin-bottom: 8px; }
     .timer.urgent { color: var(--danger); }
-    .letter-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-    .letter-chip { width: 32px; height: 32px; margin: 0; padding: 0; font-size: 13px; font-weight: 800; border-radius: 6px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+    .letter-grid { display:grid; grid-template-columns:repeat(13,minmax(0,1fr)); gap:5px; margin-top:8px; }
+    .letter-chip { width:100%; min-height:36px; margin: 0; padding: 0; font-size: 13px; font-weight: 800; border-radius: 6px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
     .letter-chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
     .pack-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .pack-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); min-height:36px; }
-    .pack-btn[aria-pressed="true"] { border-color:var(--accent); background:var(--accent); color:#fff; }
+    .pack-btn[aria-pressed="true"] { border-color:var(--accent); background:var(--action); color:#fff; }
     .cat-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
     .cat-row select { width: 42px; padding: 12px 6px; cursor: pointer; text-align: center; margin-top: 6px; }
     .add-bar { display: flex; gap: 8px; margin-top: 8px; }
@@ -188,34 +169,23 @@
     .trap-banner { background: rgba(244, 63, 94, 0.16); border: 1px solid var(--danger); padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
     .error-text { color: var(--danger); font-size: 14px; font-weight: 700; margin-top: 8px; }
     .hidden { display: none; }
-    .hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+    .hint { font-size:14px; line-height:1.45; color:var(--muted); margin:4px 0 10px; }
     .dev-badge { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; padding: 2px 6px; border-radius: 999px; background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid var(--gold); vertical-align: middle; margin-left: 6px; }
-    .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    @media (max-width: 560px) { .rules-grid { grid-template-columns: 1fr; } }
     .rules-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.45; }
-    .rules-box h4 { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
     .rules-box ul { margin: 0; padding-left: 16px; color: var(--muted); }
     hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
     /* Arcade art direction: print-like ink, paper and vermilion. */
     :root { --bg:#080808; --surface:#181818; --surface-alt:#101010; --pill:#272727; --border:#303030; --text:#f5f5f1; --muted:#b3b3b0; --accent:#e50914; --accent-hover:#ff1b26; --accent-ink:#fff; --gold:#e5b66c; --shadow:0 5px 16px rgba(0,0,0,.28); }
     :root[data-theme="light"] { --bg:#f1f1ef; --surface:#fff; --surface-alt:#e9e9e7; --pill:#dededb; --border:#c9c9c5; --text:#222; --muted:#666; --accent:#c8101e; --accent-hover:#a20d18; --accent-ink:#fff; --gold:#8a5a18; --shadow:0 4px 14px rgba(35,34,30,.055); }
     body { padding:clamp(12px,3vw,28px); background:var(--bg); }
-    .app { max-width:920px; }
-    .card { border-radius:8px; box-shadow:var(--shadow); }
     h1,h2,h3 { letter-spacing:-.035em; }
     h1 { font-size:clamp(28px,6vw,40px); }
     button,input,select { border-radius:6px; }
     button { transition:background-color .16s ease,border-color .16s ease,transform .16s ease; }
     button:not(:disabled):hover { filter:brightness(1.06); }
     button:not(:disabled):active { transform:translateY(1px); }
-    .game-choice { border-width:1px; border-radius:7px; padding:15px; }
-    .game-choice.active { box-shadow:inset 3px 0 var(--accent); }
     #joinScreen > h1 { margin-bottom:4px; }
-    #joinScreen > h1 + .hint { margin-bottom:22px; }
-    #joinScreen > .game-choice:first-of-type { background:var(--surface-alt); border:1px solid var(--accent); border-left:4px solid var(--accent) !important; padding:19px; }
-    #joinScreen > .game-choice:first-of-type small { max-width:48ch; line-height:1.45; }
-    .badge-chip { border-radius:5px; }
-    .room-box,.fw-grid { border-radius:7px; }
+    .fw-grid { border-radius:7px; }
     .fw-word { border-radius:5px; }
     .fw-blank { display:inline-block; width:.75em; margin:0 .08em; color:transparent; border-bottom:2px solid var(--accent); background:rgba(229,9,20,.12); }
     .fw-letter { text-decoration:underline 2px var(--accent); text-underline-offset:2px; }
@@ -252,26 +222,19 @@
     .fw-demo-controls { display:flex; gap:8px; }
     .fw-demo-controls button { margin:0; }
     #fwPracticeSolved { font-size:13px; }
-    .fourward-feature { min-height:235px; margin:18px 0 30px; padding:32px; color:#fff; background:linear-gradient(90deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.74) 50%,rgba(0,0,0,.18) 100%),linear-gradient(135deg,#402023,#161616 55%,#292929); border:0; border-left:5px solid var(--accent); display:grid; grid-template-columns:1fr auto; gap:8px 20px; align-items:end; }
-    .fourward-kicker { color:#ff5b61; font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
-    .fourward-feature h2 { margin:5px 0 8px; font-size:clamp(34px,7vw,54px); }
-    .fourward-feature p { margin:0; max-width:48ch; color:#ddd; line-height:1.5; }
-    .fourward-feature button { width:auto; min-width:155px; margin:0; background:var(--accent); color:#fff; }
-    #joinScreen > .game-picker .game-choice { background:#202020; border-color:#333; }
-    #joinScreen > .game-picker .game-choice:hover { border-color:#666; }
-    #joinScreen > .game-picker .game-choice.active { border-left:3px solid var(--accent); }
+    .fourward-feature {
+      display:grid; grid-template-columns:1fr auto; align-items:center; gap:18px;
+      padding:clamp(16px,3vw,24px); margin-top:24px; border-radius:10px;
+      border:1px solid #553534; background:linear-gradient(115deg,#35191d,#181719 70%); color:#fff;
+    }
+    .fourward-kicker { color:#ff989d; font-size:12px; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
+    .fourward-feature h2 { margin:3px 0 6px; font-size:clamp(26px,5vw,36px); }
+    .fourward-feature p { margin:0; color:#ded9d9; font-size:14px; line-height:1.45; }
+    .fourward-feature button { width:auto; margin:0; background:var(--accent); color:#fff; }
     /* Carry the same screen language into every game view. */
-    #gameScreen .card { background:var(--surface); border-color:#292929; }
     .top-bar { padding-bottom:10px; border-bottom:1px solid var(--border); }
-    .badge-chip { background:#202020; border-color:#353535; color:#f0f0ed; font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
-    .room-box { background:#111; border-color:#303030; }
-    .pill { border-radius:4px; background:#292929; }
-    .game-choice,.prompt-card { border-radius:6px; }
-    .prompt-card { background:#151515; border-color:#343434; }
+    .prompt-card { border-radius:6px; }
     .prompt-card.selected,.fw-word.selected,.fw-linker.selected { background:rgba(229,9,20,.14); border-color:var(--accent); }
-    .vote-item { background:#141414; border-color:#303030; border-radius:5px; }
-    .rules-box { background:#151515; border-color:#303030; border-radius:6px; }
-    .timer { color:#eee; }
     .timer.urgent { color:#ff4d56; }
     #lockPlaySection.locked::after {
       content:""; position:fixed; inset:0; z-index:20; pointer-events:none;
@@ -288,10 +251,6 @@
       }
     }
     .big-letter { color:var(--accent); }
-    button.secondary { background:#303030; color:#f4f4f1; }
-    :root[data-theme="light"] .badge-chip { background:var(--surface-alt); border-color:var(--border); color:var(--text); }
-    :root[data-theme="light"] #gameScreen .card,:root[data-theme="light"] .room-box,:root[data-theme="light"] .prompt-card,:root[data-theme="light"] .vote-item,:root[data-theme="light"] .rules-box { background:var(--surface); border-color:var(--border); }
-    :root[data-theme="light"] .pill,:root[data-theme="light"] button.secondary { background:var(--pill); color:var(--text); }
     #votingList .wolf-penalty {
       --flag:#ac1938;
       background:linear-gradient(#fb46641c,#fb46641c),var(--surface);
@@ -317,19 +276,147 @@
     .faces button:hover { border-color:var(--border); }
     .faces button[aria-pressed=true] { border-color:var(--accent); background:var(--pill); }
     .faces button:focus-visible { outline:2px solid var(--text); outline-offset:1px; }
-    #changeFace { margin:0 0 14px; }
-    #changeFace summary { cursor:pointer; color:var(--accent); font-size:14px; font-weight:700; padding:6px 0; width:fit-content; }
+    #changeFace summary { cursor:pointer; color:var(--text); font-size:14px; font-weight:600; padding:6px 0; width:fit-content; }
     #myFace { font-size:22px; vertical-align:middle; }
     @media(max-width:365px) { .faces {grid-template-columns:repeat(4,1fr);} }
     #nameDialog .secondary { width:auto; }
 
     #classifiedView.hidden, #endRoom.hidden { display:none!important; }
-    @media(max-width:520px) { .fourward-feature { min-height:210px; grid-template-columns:1fr; padding:22px; } .fourward-feature button { width:100%; margin-top:8px; } }
+    :root { --action:#d50919; --label:#ff747c; }
+    :root[data-theme="light"] { --action:#bc101f; --label:#b30e1d; }
+    body { line-height:1.45; }
+    .arcade-bar { gap:8px; padding:0 0 12px; margin-bottom:16px; }
+    .arcade-bar .top-group { gap:6px; }
+    .arcade-bar .top-group:first-child:not(:has(.badge-chip:not(.hidden))) { display:none; }
+    .arcade-bar .top-group:last-child { margin-left:auto; }
+    .arcade-bar .icon-btn { background:transparent; min-height:36px; border-color:var(--border); padding:6px 12px; }
+    .badge-chip { letter-spacing:.02em; font-size:12px; text-transform:none; padding:6px 9px; }
+    h1,h2,h3 { line-height:1.15; overflow-wrap:anywhere; }
+    h2 { font-size:clamp(21px,4.6vw,27px); margin-bottom:14px; }
+    h3 { font-size:18px; margin-bottom:12px; }
+    button { background:var(--action); min-height:44px; }
+    button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible {
+      outline:2px solid var(--gold); outline-offset:3px;
+    }
+    input,select { min-width:0; min-height:44px; }
+    .home-heading,.rules-heading,.lobby-start,.fw-actions { display:flex; gap:12px; align-items:center; }
+    .home-heading { justify-content:space-between; margin:22px 0 12px; flex-wrap:wrap; }
+    .home-heading h2,.rules-heading h2 { margin:0; }
+    .home-heading span { font-size:13px; color:var(--muted); }
+    .game-guide,.game-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .game-guide button,.game-choice {
+      text-align:left; margin:0; min-width:0; padding:14px; font-size:16px; line-height:1.25;
+      background:var(--surface-alt); color:var(--text); border:1px solid var(--border); border-radius:8px;
+    }
+    .game-guide small,.game-choice small { display:block; font-size:13px; color:var(--muted); font-weight:500; margin-top:5px; }
+    .game-guide button:hover,.game-choice:hover { border-color:var(--muted); }
+    .game-choice.active { background:rgba(229,9,20,.1); border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
+    .room-entry { display:flex; align-items:flex-end; gap:10px; margin-top:20px; }
+    .room-entry form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; flex:1; min-width:0; }
+    .room-entry label { grid-column:1/-1; font-size:14px; font-weight:650; }
+    .room-entry input { margin:0; letter-spacing:.12em; text-transform:uppercase; }
+    .room-entry button { margin:0; width:auto; padding-inline:20px; }
+    #rulesPanel { color:var(--text); background:var(--surface); width:min(600px,94vw); max-height:88dvh; padding:0; border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); }
+    #rulesPanel::backdrop { background:#060608c9; }
+    .rules-heading { position:sticky; top:0; z-index:1; background:var(--surface); justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); }
+    .rules-heading button { width:auto; margin:0; padding:8px 14px; font-size:14px; }
+    .rules-list { padding:12px 20px 20px; }
+    .rules-list .rules-box { background:transparent; border:0; border-radius:0; border-bottom:1px solid var(--border); padding:0; font-size:15px; }
+    .rules-list summary,#gameSettings summary { cursor:pointer; padding:14px 0; font-weight:750; font-size:16px; }
+    .rules-list summary::marker,#gameSettings summary::marker { color:var(--label); }
+    .rules-list ul { padding:0 0 16px 20px; line-height:1.55; }
+    .rules-list li+li { margin-top:8px; }
+    .rules-list strong { color:var(--text); }
+    .room-actions button { min-height:40px; }
+    #lobbyHostCaption { overflow-wrap:anywhere; }
+    #changeFace { margin:12px 0; }
+    #lobbyTitle { font-size:18px; margin:16px 0 8px; }
+    #playerList { display:flex; flex-wrap:wrap; gap:6px; }
+    .lobby-start { margin-top:16px; align-items:flex-end; }
+    .lobby-start button { margin:0; flex:1; }
+    #letterPickWrap { flex:0 1 36%; }
+    #letterPickWrap label { font-size:13px; font-weight:600; }
+    #gameSettings { border-top:1px solid var(--border); margin-top:18px; }
+    #gameSettings > div { margin:10px 0 18px; }
+    #gameSettings label { font-size:14px; }
+    #gameSettings .grid-2 { gap:14px; margin-block:14px; }
+    .pack-bar { gap:6px; }
+    .cat-row { margin-bottom:6px; }
+    .cat-row input,.cat-row select,.cat-row button { margin-top:0; }
+    .cat-row button { padding:10px 13px; }
+    #endRoom { background:transparent; color:var(--muted); font-size:14px; margin:0; }
+    #transferHostBox { border-top:1px solid var(--border); padding-top:14px; }
+    .prompt-card { overflow-wrap:anywhere; }
+    #playView .timer { font-variant-numeric:tabular-nums; color:var(--text); }
+    #playView .timer.urgent { color:var(--label); }
+    #wolfPromptText { font-size:clamp(23px,6vw,34px); margin:20px auto; max-width:28ch; }
+    #wolfAnswerControls { max-width:520px; margin:16px auto 0; }
+    #answerInputs { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #answerInputs label { display:block; font-weight:650; overflow-wrap:anywhere; }
+    #answerInputs > div { margin-bottom:0 !important; }
+    #voteView h3 { margin-top:20px; }
+    .vote-item { gap:10px; padding:12px; }
+    .vote-item > div:first-child { min-width:0; overflow-wrap:anywhere; }
+    .vote-controls button { min-height:36px; }
+    .badge-pts { color:var(--label); }
+    #podiumRow > *, #boardPodiumRow > * { min-width:0; overflow-wrap:anywhere; }
+    #winnerName { font-size:clamp(24px,6vw,36px); }
+    #fourwardScreen .top-bar { padding-bottom:0; border:0; margin-bottom:0; }
+    #fourwardScreen h1 { margin:0; }
+    #fwDate { font-variant-numeric:tabular-nums; }
+    #fwGame h3 { font-size:17px; margin-bottom:10px; }
+    #fwGame .fw-pool-heading h3 { margin:0; }
+    #fwGame .fw-progress { border:0; border-radius:8px; padding:0; }
+    #fwCompass { max-height:94px; }
+    #fwSolvedGroups:empty { display:none; }
+    #fwGame .fw-pool-heading { margin-top:14px; }
+    #fwWords { gap:7px; padding:0; margin:10px 0 18px; border:0; background:none; }
+    #fwWords .fw-word { background:var(--surface-alt); border:1px solid var(--border); min-height:54px; font-size:clamp(11px,3.1vw,16px); }
+    #fwWords .fw-word.selected,.fw-linker.selected { border-color:var(--accent); background:rgba(229,9,20,.12); box-shadow:inset 0 0 0 1px var(--accent); }
+    #fwWords .fw-word.wrong-animate,.fw-linker.wrong-animate { border-color:var(--danger); }
+    #fwLinkers .fw-linker { padding:11px 12px; font-size:14px; border-width:1px; overflow-wrap:anywhere; }
+    #fwSelection { margin:14px 0 0; text-align:center; font-weight:650; overflow-wrap:anywhere; }
+    #fwSelection:empty,#fwMessage:empty { display:none; }
+    #fwEnd { margin-top:20px; text-align:center; }
+    #fwEnd h2 { margin-bottom:6px; }
+    #fwMessage { font-size:15px; line-height:1.45; text-align:center; }
+    .fw-actions { margin-top:14px; }
+    .fw-actions button { margin:0; font-size:14px; }
+    @media(max-width:560px) {
+      .arcade-bar { margin-bottom:10px; }
+      .arcade-bar .top-group:last-child { margin-left:0; }
+      .arcade-bar .icon-btn { font-size:13px; padding:6px 10px; }
+      .room-entry { display:grid; grid-template-columns:1fr; }
+      .room-entry button { padding-inline:14px; }
+      .fourward-feature { grid-template-columns:1fr; gap:14px; }
+      .fourward-feature button { width:100%; }
+      .game-guide button,.game-choice { padding:12px 10px; font-size:15px; }
+      .game-guide small,.game-choice small { font-size:12px; }
+      .letter-grid { grid-template-columns:repeat(7,minmax(0,1fr)); }
+      .letter-chip { min-height:40px; }
+      .prompt-cards,#answerInputs { grid-template-columns:1fr; }
+      .rules-heading,.rules-list { padding-inline:16px; }
+      .room-actions { width:100%; }
+      .room-actions button { flex:1; }
+      #fwWords { gap:5px; }
+      #fwWords .fw-word { min-height:49px; padding:5px 2px; }
+      #fwLinkers .fw-linker { padding:10px 8px; }
+      .fw-actions { gap:8px; }
+    }
+    @media(max-width:365px) {
+      .home-heading span { display:none; }
+      .game-guide button,.game-choice { padding:10px 8px; font-size:14px; }
+      .room-entry form { gap:6px; }
+      .room-entry button { padding-inline:10px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      button { transition:none; }
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="top-bar">
+    <div class="top-bar arcade-bar">
       <div class="top-group">
         <div id="roomBadge" class="badge-chip hidden">Room ----</div>
         <div id="gameBadge" class="badge-chip hidden">Lock It In</div>
@@ -337,9 +424,9 @@
         <div id="connBadge" class="badge-chip hidden">Connected</div>
       </div>
       <div class="top-group">
-        <button id="themeBtn" class="icon-btn" onclick="toggleTheme()">☀️ Light</button>
-        <button id="rulesBtn" class="icon-btn" onclick="toggleRules()">❓ Rules</button>
-        <button id="muteBtn" class="icon-btn" onclick="toggleMute()">🔊 Sound On</button>
+        <button id="themeBtn" class="icon-btn" onclick="toggleTheme()">Light</button>
+        <button id="rulesBtn" class="icon-btn" onclick="toggleRules()">Rules</button>
+        <button id="muteBtn" class="icon-btn" onclick="toggleMute()">Sound on</button>
       </div>
     </div>
 
@@ -348,14 +435,14 @@
       <button type="button" onclick="dismissHostNotice()">Dismiss</button>
     </div>
 
-    <div id="rulesPanel" class="card hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0;">How to Play</h3>
-        <button type="button" class="secondary" style="width:auto; margin:0; padding:4px 10px; font-size:12px;" onclick="toggleRules()">Close</button>
+    <dialog id="rulesPanel" aria-labelledby="rulesTitle">
+      <div class="rules-heading">
+        <h2 id="rulesTitle">How to play</h2>
+        <button type="button" class="secondary" onclick="toggleRules()">Close</button>
       </div>
-      <div class="rules-grid">
-        <div class="rules-box">
-          <h4>Sniper</h4>
+      <div class="rules-list">
+        <details class="rules-box" id="rulesSniper">
+          <summary>Sniper</summary>
           <ul>
             <li>Play with 4–10 players. You each start with two lives. Last player standing wins.</li>
             <li>Secretly choose <strong>Fire</strong> or <strong>Direct Shield</strong> and pick a target. Shield the player who fires at you to send their shot back.</li>
@@ -363,48 +450,48 @@
             <li>In <strong>Last Breath</strong>, name a shooter within five seconds to send the shot back. A miss costs a life.</li>
             <li>In the final two, Fire beats Bait, Bait beats Direct Shield, and Direct Shield beats Fire.</li>
           </ul>
-        </div>
-        <div class="rules-box">
-          <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
+        </details>
+        <details class="rules-box" id="rulesLoneWolf">
+          <summary>Lone Wolf</summary>
           <ul>
-            <li>Choose host-picked prompts or Blind Random to reveal the question to everyone after the countdown. Type (or pick) an answer that <strong>no one else</strong> picks.</li>
-            <li>Each unique, accepted answer earns <strong>10 points</strong>.</li>
-            <li><strong>Knockout:</strong> A match, blank or rejected answer costs a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. If the last wolves go out together, they get one life each.</li>
-            <li><strong>Sudden death · Speed Round</strong> starts when two wolves have one life each. Both get the same question and 10 seconds to add as many answers as possible. The host can preview and pick it in Host picks mode. Blind Random hides it until play.</li>
-            <li>Submit one answer at a time. Each correct answer counts once per player, even if both players give it. Lists stay hidden until time runs out. The Speed Round alone decides the winner. Ties automatically trigger a different random question.</li>
-            <li>Out of lives or joining Knockout mid-game? Watch the rest of the match and play in the next one.</li>
-            <li><strong>Points Race:</strong> Highest score after the chosen number of rounds wins. Tied leaders share the win.</li>
+            <li>Give an answer that <strong>no one else</strong> picks. The host chooses prompts or plays Blind Random, which reveals the question after the countdown.</li>
+            <li>Each unique, accepted answer earns <strong>10 points</strong>. On a trap prompt, everyone loses if all answers match.</li>
+            <li><strong>Knockout</strong> costs you one life for a match, blank, rejected answer or missed round. The last wolf standing wins. If all remaining wolves go out together, each gets one life back.</li>
+            <li><strong>Speed Round</strong> starts when two wolves have one life each. Both get the same question and 10 seconds to enter as many correct answers as possible. The host can choose the question in Host picks mode.</li>
+            <li>Submit one answer at a time. Each correct answer counts once per player. The most correct answers win. A tie starts a new question.</li>
+            <li>Join a Knockout match in progress or lose your last life and you’ll watch until the next game.</li>
+            <li>In <strong>Points Race</strong>, the highest score wins. Tied leaders share the win.</li>
           </ul>
-        </div>
-        <div class="rules-box">
-          <h4>Lock It In</h4>
+        </details>
+        <details class="rules-box" id="rulesLockItIn">
+          <summary>Lock It In</summary>
           <ul>
             <li>A random letter drops—fill every category with a word starting with that letter.</li>
             <li>Finish first? Hit <strong>LOCK IT IN!</strong> to trigger an <strong>8s countdown</strong> for everyone else.</li>
             <li><strong>10 pts</strong> for unique answers, <strong>5 pts</strong> for matches, <strong>0</strong> if blank or vetoed.</li>
           </ul>
-        </div>
-        <div class="rules-box">
-          <h4>Classified</h4>
+        </details>
+        <details class="rules-box" id="rulesClassified">
+          <summary>Classified</summary>
           <ul>
             <li>Each team gets five different categories. You have three guesses per case and no time limit.</li>
-            <li>Each case has one clue. Round 1 allows one word. Rounds 2–5 allow up to two. The category appears with the clue from round 2 onward. The captain can add one extra forbidden word after that reveal.</li>
+            <li>Each case has one clue. Round 1 allows one word. Rounds 2–5 allow up to two. The category appears when the clue arrives. From round 2, the captain can add one extra forbidden word.</li>
             <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
           </ul>
-        </div>
-        <div class="rules-box" style="grid-column:1/-1">
-          <h4>FourWard</h4>
+        </details>
+        <details class="rules-box" id="rulesFourWard">
+          <summary>FourWard</summary>
           <ul>
             <li>Choose a linker and four matching words. Four of the eight linkers are decoys.</li>
             <li>Four tiles each hide a letter. Solve all four groups before you lose your three lives.</li>
             <li>On your last life, use the Lifeline once to remove two random decoys.</li>
           </ul>
-        </div>
+        </details>
       </div>
-    </div>
+    </dialog>
 
     <div id="fourwardScreen" class="card hidden">
-      <div class="top-bar"><div><h1 style="margin:0">FourWard</h1><small>Find your way.</small></div><span id="fwBadge" class="badge-chip">Daily Puzzle</span></div>
+      <div class="top-bar"><h1>FourWard</h1><span id="fwBadge" class="badge-chip">Daily Puzzle</span></div>
       <div id="fwDate" class="hint"></div>
       <form id="fwPreview" hidden>
         <input type="hidden" name="game" value="fourward">
@@ -413,7 +500,7 @@
         <button type="submit">Load puzzle</button>
         <button type="button" class="secondary" id="fwPreviewReset" hidden>Reset attempt</button>
       </form>
-      <p class="hint">Choose a linker and its four words. Each <span class="fw-blank" aria-label="blank">_</span> hides one letter. No typing needed.</p>
+      <p class="hint">Match four words to a linker. Each blank hides one letter.</p>
       <details class="fw-help">
         <summary>How to play FourWard</summary>
         <button type="button" class="secondary" id="fwReplay">Watch the tutorial</button>
@@ -479,38 +566,46 @@
           <div><strong id="fwCount" aria-live="polite"></strong>Solved</div>
         </div>
         <div id="fwSolvedGroups" class="fw-solved-groups"></div>
-        <div class="fw-pool-heading"><h3>Word pool</h3>
-          <button type="button" class="secondary" onclick="fwShuffleWords()">↻ Shuffle</button>
+        <div id="fwBoard">
+          <div class="fw-pool-heading"><h3>Word pool</h3>
+            <button type="button" class="secondary" onclick="fwShuffleWords()">↻ Shuffle</button>
+          </div>
+          <div id="fwWords" class="fw-grid"></div>
+          <h3>Choose a linker</h3>
+          <button type="button" class="secondary hidden" id="fwLifeline" onclick="fwUseLifeline()">🛟 Lifeline · Remove 2 random decoys</button>
+          <div id="fwLinkers" class="fw-linkers"></div>
+          <p id="fwSelection" class="hint" aria-live="polite"></p>
+          <button id="fwSubmit" onclick="fwSubmit()">Lock It In</button>
         </div>
-        <div id="fwWords" class="fw-grid"></div>
-        <h3>Build a group</h3>
-        <button type="button" class="secondary hidden" id="fwLifeline" onclick="fwUseLifeline()">🛟 Lifeline · Remove 2 random decoys</button>
-        <div id="fwLinkers" class="fw-linkers"></div>
-        <p id="fwSelection" class="hint">Choose a linker, then gather four words.</p>
-        <button id="fwSubmit" onclick="fwSubmit()">Lock It In</button>
         <div id="fwMessage" class="error-text" aria-live="polite"></div>
         <div id="fwEnd" class="hidden"></div>
-        <button class="secondary" id="fwShareButton" onclick="fwShare()">Share Results</button>
-        <button class="secondary" onclick="window.location.href='/'">Back to Arcade</button>
+        <div class="fw-actions">
+          <button class="secondary" id="fwShareButton" onclick="fwShare()">Share results</button>
+          <button class="secondary" onclick="window.location.href='/'">Back to arcade</button>
+        </div>
       </div>
     </div>
 
     <div id="joinScreen" class="card">
       <h1>Lock It In Arcade</h1>
-      <p class="hint">The host can switch games between matches. Play FourWard solo for a daily challenge.</p>
-
-      <h2>Multiplayer</h2>
-      <p class="hint">Sniper · Lone Wolf · Lock It In · Classified</p>
-      <form class="join-grid" id="joinForm">
-        <div>
+      <div class="home-heading">
+        <h2>Multiplayer</h2>
+        <span>Tap a game for its rules</span>
+      </div>
+      <div class="game-guide" role="group" aria-label="Choose a game to read its rules">
+        <button type="button" onclick="toggleRules('Sniper')">Sniper<small>Fire, shield and survive</small></button>
+        <button type="button" onclick="toggleRules('LoneWolf')">Lone Wolf<small>Pick a unique answer</small></button>
+        <button type="button" onclick="toggleRules('LockItIn')">Lock It In<small>Race to fill categories</small></button>
+        <button type="button" onclick="toggleRules('Classified')">Classified<small>Decode a teammate’s clue</small></button>
+      </div>
+      <div class="room-entry">
+        <form id="joinForm">
           <label for="roomCodeInput">Room code</label>
-          <input id="roomCodeInput" placeholder="e.g. K7M2" maxlength="6" required autocomplete="off" style="text-transform: uppercase;" />
-        </div>
-        <div style="display:flex;flex-direction:column;justify-content:flex-end">
-          <button type="submit">Join Room</button>
-        </div>
-      </form>
-      <button class="secondary" onclick="createNewRoom()" style="margin-top:12px;">Create New Room</button>
+          <input id="roomCodeInput" placeholder="K7M2" maxlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button type="submit">Join room</button>
+        </form>
+        <button type="button" class="secondary" onclick="createNewRoom()">Create room</button>
+      </div>
       <dialog id="nameDialog" aria-labelledby="nameTitle">
         <form id="nameForm">
           <h2 id="nameTitle">What's your name?</h2>
@@ -527,53 +622,10 @@
       </dialog>
       <div id="roomErrorMsg" class="error-text hidden"></div>
       <section class="fourward-feature">
-        <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Four groups. Four missing letters. Three lives. Find the clues that connect the words.</p></div>
+        <div><div class="fourward-kicker">Daily puzzle · Solo</div><h2>FourWard</h2><p>Group 16 words by their clues. Four letters are missing and you have three lives.</p></div>
         <button type="button" onclick="window.location.href='/?game=fourward'">Play FourWard</button>
       </section>
 
-      <div class="rules-grid">
-        <div class="rules-box">
-          <h4>Sniper</h4>
-          <ul>
-            <li>Choose a secret move. Fire at a rival, shield against their shot or block everyone with Shield All.</li>
-            <li>Got hit? Name your shooter in five seconds to send the shot back.</li>
-            <li>Last player standing wins. Play with 4–10 friends.</li>
-          </ul>
-        </div>
-        <div class="rules-box">
-          <h4>Lone Wolf <span class="dev-badge">In Development</span></h4>
-          <ul>
-            <li>Earn <strong>10 points</strong> for an answer no one else picks.</li>
-            <li>In Knockout, matches cost a ❤️. Missing a round while offline also costs a life. The last wolf with lives wins. In Points Race, the highest score wins.</li>
-            <li>Two wolves on one life each? In Speed Round, enter as many correct answers as you can in 10 seconds. Press Enter or Add after each. Most correct wins. Ties restart with a new question.</li>
-            <li>Watch out for ⚠️ <strong>Trap Prompts</strong>!</li>
-          </ul>
-        </div>
-        <div class="rules-box">
-          <h4>Lock It In</h4>
-          <ul>
-            <li>Fill categories starting with the round letter before time runs out.</li>
-            <li>Hit <strong>LOCK IT IN!</strong> for an 8s warning.</li>
-            <li><strong>10 pts</strong> unique • <strong>5 pts</strong> shared.</li>
-          </ul>
-        </div>
-        <div class="rules-box">
-          <h4>Classified</h4>
-          <ul>
-            <li>Each team gets five different categories. You have three guesses per case and no time limit.</li>
-            <li>Each case has one clue. Round 1 allows one word. Rounds 2–5 allow up to two. The category appears with the clue from round 2 onward. The captain can add one extra forbidden word after that reveal.</li>
-            <li>Opponents suggest and vote on forbidden words in secret. Round five is worth double.</li>
-          </ul>
-        </div>
-        <div class="rules-box" style="grid-column:1/-1">
-          <h4>FourWard</h4>
-          <ul>
-            <li>Choose a linker and four matching words. Four of the eight linkers are decoys.</li>
-            <li>Four tiles each hide a letter. Solve all four groups before you lose your three lives.</li>
-            <li>On your last life, use the Lifeline once to remove two random decoys.</li>
-          </ul>
-        </div>
-      </div>
     </div>
 
     <div id="gameScreen" class="hidden" data-is-host="false">
@@ -586,23 +638,23 @@
             <div id="lobbyHostCaption" class="hint" style="margin:2px 0 0;">Host: ---</div>
           </div>
           <div class="room-actions">
-            <button class="secondary" onclick="copyInviteLink()">Copy Invite Link</button>
-            <button class="secondary" onclick="copyRoomCode()">Copy Code</button>
+            <button class="secondary" onclick="copyInviteLink()">Copy invite</button>
+            <button class="secondary" onclick="copyRoomCode()">Copy code</button>
           </div>
         </div>
 
-        <div class="game-picker host-only" style="margin-bottom:14px;">
+        <div class="game-picker host-only" role="group" aria-label="Choose a game">
           <button type="button" id="lobbyGameSniper" class="game-choice" onclick="switchGame('sniper')">
-            Sniper <small>Secret shots · Ricochets · Last player standing · 4–10 players</small>
+            Sniper <small>Last player standing · 4–10</small>
           </button>
           <button type="button" id="lobbyGameWolf" class="game-choice" onclick="switchGame('lone-wolf')">
-            Lone Wolf <span class="dev-badge">In Dev</span> <small>Overlap prompts & Knockout</small>
+            Lone Wolf <small>Unique answers · Knockout</small>
           </button>
           <button type="button" id="lobbyGameLock" class="game-choice" onclick="switchGame('lock-it-in')">
-            Lock It In <small>Classic letter categories</small>
+            Lock It In <small>Letters and categories</small>
           </button>
           <button type="button" id="lobbyGameClassified" class="game-choice" onclick="switchGame('classified')">
-            Classified <small>Teams · Secret clues and forbidden words · 4–15 players</small>
+            Classified <small>Team clues · 4–15</small>
           </button>
         </div>
 
@@ -610,99 +662,99 @@
           <summary><span id="myFace"></span> Change face</summary>
           <div class="faces" id="lobbyFaces" role="group" aria-label="Change your face"></div>
         </details>
-        <h2 id="lobbyTitle">Lobby</h2>
+        <h2 id="lobbyTitle">Players</h2>
         <div id="playerList"></div>
 
-        <div id="lockItInSettings">
-          <hr />
-          <h3>Categories</h3>
-          <div id="packBar" class="pack-bar host-only" role="group" aria-label="Category presets"></div>
-          <div id="categoryEditor"></div>
-          <div id="hostAddControls" class="add-bar host-only">
-            <select id="presetDropdown" onchange="addFromDropdown()">
-              <option value="">+ Add from category list...</option>
-            </select>
-            <button type="button" class="secondary" onclick="addBlankCategory()">+ Custom</button>
-          </div>
-          <div class="grid-2">
-            <div><label>Total Rounds</label><input id="roundsInput" type="number" min="1" max="30" value="5" onchange="saveSettings()" /></div>
-            <div><label>Seconds / Round</label><input id="timerInput" type="number" min="15" max="300" value="60" onchange="saveSettings()" /></div>
-          </div>
-          <div style="margin-top:14px;"><label>Allowed Letters</label><div id="letterGrid" class="letter-grid"></div></div>
-        </div>
-
-        <div id="loneWolfSettings" class="hidden">
-          <hr />
-          <h3>Lone Wolf Settings</h3>
-          <div class="grid-2">
-            <div>
-              <label>Mode</label>
-              <select id="lwModeSelect" onchange="saveSettings()">
-                <option value="knockout">Knockout (Lives)</option>
-                <option value="points">Points Race</option>
-              </select>
-            </div>
-            <div>
-              <label>Seconds / Prompt</label>
-              <input id="lwTimerInput" type="number" min="4" max="20" value="6" onchange="saveSettings()" />
-            </div>
-            <div id="lwLivesWrap">
-              <label>Starting Lives (Knockout)</label>
-              <input id="lwLivesInput" type="number" min="1" max="5" value="3" onchange="saveSettings()" />
-            </div>
-            <div id="lwRoundsWrap" class="hidden">
-              <label>Total Rounds (Points)</label>
-              <input id="lwRoundsInput" type="number" min="1" max="30" value="8" onchange="saveSettings()" />
-            </div>
-          </div>
-          <label for="lwDraw">Prompt selection</label>
-          <select id="lwDraw" onchange="saveSettings()">
-            <option value="manual">Host picks</option>
-            <option value="blind">Blind Random</option>
-          </select>
-          <div id="lwBlindSettings" class="hidden">
-            <div class="grid-2">
-              <div>
-                <label for="lwRandomCategory">Category</label>
-                <select id="lwRandomCategory" onchange="saveSettings()"></select>
-              </div>
-              <div id="lwTrapWrap">
-                <label for="lwTrapInterval">Trap frequency</label>
-                <select id="lwTrapInterval" onchange="saveSettings()">
-                  <option value="0">Off</option>
-                  <option value="6">About 1 in 6</option>
-                  <option value="4" selected>About 1 in 4</option>
-                  <option value="3">About 1 in 3</option>
-                </select>
-              </div>
-              <div id="lwPlayerWrap">
-                <label for="lwIncludePlayers">Player picker prompts</label>
-                <select id="lwIncludePlayers" onchange="saveSettings()">
-                  <option value="yes">Include</option>
-                  <option value="no">Exclude</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          <p class="hint" id="lwDrawHint" style="margin-top:10px;"></p>
-        </div>
-
         <div id="individualControls">
-        <div id="letterPickWrap" class="host-only" style="margin-top:14px;">
-          <label for="hostLetterSelect" class="hint">Round letter (optional):</label>
-          <select id="hostLetterSelect" style="width:auto; margin-left:6px;">
-            <option value="">🎲 Random</option>
-          </select>
-        </div>
-        <button class="host-only" onclick="startRoundWithOptionalLetter()" style="margin-top:10px;">Start Game</button>
-        <button class="secondary host-only" onclick="socket.emit('resetScores')">Reset All Scores & Lives</button>
+          <div class="lobby-start host-only">
+            <div id="letterPickWrap">
+              <label for="hostLetterSelect">Round letter</label>
+              <select id="hostLetterSelect"><option value="">Random</option></select>
+            </div>
+            <button type="button" onclick="startRoundWithOptionalLetter()">Start game</button>
+          </div>
+          <details id="gameSettings">
+            <summary>Game settings</summary>
+            <div id="lockItInSettings">
+              <h3>Categories</h3>
+              <div id="packBar" class="pack-bar host-only" role="group" aria-label="Category presets"></div>
+              <div id="categoryEditor"></div>
+              <div id="hostAddControls" class="add-bar host-only">
+                <select id="presetDropdown" onchange="addFromDropdown()">
+                  <option value="">+ Add from category list...</option>
+                </select>
+                <button type="button" class="secondary" onclick="addBlankCategory()">+ Custom</button>
+              </div>
+              <div class="grid-2">
+                <div><label>Total Rounds</label><input id="roundsInput" type="number" min="1" max="30" value="5" onchange="saveSettings()" /></div>
+                <div><label>Seconds / Round</label><input id="timerInput" type="number" min="15" max="300" value="60" onchange="saveSettings()" /></div>
+              </div>
+              <div style="margin-top:14px;"><label>Allowed Letters</label><div id="letterGrid" class="letter-grid"></div></div>
+            </div>
 
+            <div id="loneWolfSettings" class="hidden">
+              <h3>Round settings</h3>
+              <div class="grid-2">
+                <div>
+                  <label>Mode</label>
+                  <select id="lwModeSelect" onchange="saveSettings()">
+                    <option value="knockout">Knockout (Lives)</option>
+                    <option value="points">Points Race</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Seconds / Prompt</label>
+                  <input id="lwTimerInput" type="number" min="4" max="20" value="6" onchange="saveSettings()" />
+                </div>
+                <div id="lwLivesWrap">
+                  <label>Starting Lives (Knockout)</label>
+                  <input id="lwLivesInput" type="number" min="1" max="5" value="3" onchange="saveSettings()" />
+                </div>
+                <div id="lwRoundsWrap" class="hidden">
+                  <label>Total Rounds (Points)</label>
+                  <input id="lwRoundsInput" type="number" min="1" max="30" value="8" onchange="saveSettings()" />
+                </div>
+              </div>
+              <label for="lwDraw">Prompt selection</label>
+              <select id="lwDraw" onchange="saveSettings()">
+                <option value="manual">Host picks</option>
+                <option value="blind">Blind Random</option>
+              </select>
+              <div id="lwBlindSettings" class="hidden">
+                <div class="grid-2">
+                  <div>
+                    <label for="lwRandomCategory">Category</label>
+                    <select id="lwRandomCategory" onchange="saveSettings()"></select>
+                  </div>
+                  <div id="lwTrapWrap">
+                    <label for="lwTrapInterval">Trap frequency</label>
+                    <select id="lwTrapInterval" onchange="saveSettings()">
+                      <option value="0">Off</option>
+                      <option value="6">About 1 in 6</option>
+                      <option value="4" selected>About 1 in 4</option>
+                      <option value="3">About 1 in 3</option>
+                    </select>
+                  </div>
+                  <div id="lwPlayerWrap">
+                    <label for="lwIncludePlayers">Player picker prompts</label>
+                    <select id="lwIncludePlayers" onchange="saveSettings()">
+                      <option value="yes">Include</option>
+                      <option value="no">Exclude</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <p class="hint" id="lwDrawHint" style="margin-top:10px;"></p>
+            </div>
+
+            <button class="secondary host-only" onclick="socket.emit('resetScores')">Reset scores and lives</button>
+          </details>
         </div>
         <div id="transferHostBox" class="host-only hidden" style="margin-top:12px;">
-          <label style="font-size:13px; color:var(--muted);">Transfer Host Before Leaving</label>
+          <label style="font-size:13px; color:var(--muted);">Transfer host</label>
           <div style="display:flex; gap:8px; margin-top:4px;">
             <select id="transferHostSelect" style="margin-top:0;"></select>
-            <button type="button" class="secondary" style="width:auto; margin-top:0; white-space:nowrap;" onclick="transferHost()">Pass 👑</button>
+            <button type="button" class="secondary" style="width:auto; margin-top:0; white-space:nowrap;" onclick="transferHost()">Transfer</button>
           </div>
         </div>
       </div>
@@ -818,19 +870,34 @@
   <style>
     #sniperView .sniper-actions,#sniperView .sniper-targets { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
     #sniperView .sniper-actions button,#sniperView .sniper-targets button { width:auto; flex:1 1 130px; transition:transform .16s ease,filter .16s ease,box-shadow .16s ease; }
-    #sniperView .sniper-actions button:hover,#sniperView .sniper-targets button:hover { transform:translateY(-2px); filter:brightness(1.15); }
-    #sniperView .sniper-actions button.selected { outline:3px solid var(--accent); box-shadow:0 0 18px color-mix(in srgb,var(--accent) 45%,transparent); }
-    #sniperView .sniper-heading { display:flex; justify-content:space-between; align-items:center; letter-spacing:.08em; }
-    #sniperView .sniper-heading span,#sniperView .sniper-kicker { font-size:11px; opacity:.72; letter-spacing:.16em; }
+    #sniperView .sniper-actions button:hover,#sniperView .sniper-targets button:hover { border-color:var(--muted); }
+    #sniperView .sniper-actions button,#sniperView .sniper-targets button {
+      background:var(--surface-alt); color:var(--text); border:1px solid var(--border);
+      margin:0; font-size:15px; overflow-wrap:anywhere;
+    }
+    #sniperView .sniper-actions button[aria-pressed=true] {
+      border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:rgba(229,9,20,.14);
+    }
+    #sniperView .sniper-targets[hidden] { display:none; }
+    #sniperView .sniper-targets button { background:var(--pill); }
+    #sniperView .sniper-status { margin-bottom:18px; }
+    #sniperView .sniper-heading span { font-size:14px; font-weight:600; color:var(--muted); }
+    #sniperView .sniper-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    #sniperView .sniper-actions button { padding:10px 6px; min-height:54px; }
+    @media(max-width:440px) {
+      #sniperView .sniper-actions button { font-size:13px; }
+      #sniperView .sniper-targets button { flex-basis:110px; }
+    }
+    #sniperView .sniper-heading { display:flex; justify-content:space-between; align-items:center; }
     #sniperView .sniper-status { display:flex; flex-wrap:wrap; gap:6px; }
     #sniperView .sniper-player { transition:opacity .3s ease,transform .3s ease,filter .3s ease; }
     #sniperView .sniper-player.is-out { opacity:.45; filter:grayscale(1); text-decoration:line-through; animation:sniperOut .48s ease both; }
-    #sniperView .sniper-player.is-you { box-shadow:0 0 0 1px var(--accent); }
+    #sniperView .sniper-player.is-you { box-shadow:inset 0 0 0 1px var(--accent); }
     #sniperView .sniper-story { display:grid; gap:8px; padding:22px 18px; margin:14px 0; border:1px solid var(--accent); border-radius:12px; text-align:center; font-size:clamp(20px,4vw,36px); font-weight:900; background:radial-gradient(ellipse at center,rgba(229,9,20,.14),transparent 72%); }
     #sniperView .sniper-story.kind-direct_ricochet,#sniperView .sniper-story.kind-last_breath_save { border-color:#ffc247; text-shadow:0 0 20px rgba(255,194,71,.45); }
     #sniperView .sniper-story.kind-last_breath_hit,#sniperView .sniper-story.kind-elimination { border-color:#f34b4b; background:radial-gradient(ellipse at center,rgba(243,75,75,.22),transparent 75%); }
     #sniperView .sniper-enter { animation:sniperReveal .52s cubic-bezier(.18,.8,.2,1) both; }
-    #sniperView .sniper-countdown { display:flex; align-items:center; justify-content:center; gap:14px; margin:16px auto; color:#fff; }
+    #sniperView .sniper-countdown { display:flex; align-items:center; justify-content:center; gap:14px; margin:16px auto; color:var(--text); }
     #sniperView .sniper-count-number { display:grid; place-items:center; width:76px; height:76px; border:3px solid var(--accent); border-radius:50%; font-size:40px; font-weight:950; animation:sniperPulse 1s ease-in-out infinite; }
     #sniperView .sniper-countdown.is-urgent .sniper-count-number { border-color:#ff4d4d; color:#ff7373; animation:sniperUrgent .45s ease-in-out infinite alternate; }
     #sniperView .sniper-countdown strong { letter-spacing:.1em; }
@@ -972,7 +1039,7 @@
 
     function syncThemeButton() {
       const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      document.getElementById('themeBtn').innerText = isLight ? '🌙 Dark' : '☀️ Light';
+      document.getElementById('themeBtn').innerText = isLight ? 'Dark' : 'Light';
     }
     function toggleTheme() {
       const isLight = document.documentElement.getAttribute('data-theme') === 'light';
@@ -1015,10 +1082,23 @@
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(audioCtx.currentTime + delay); osc.stop(audioCtx.currentTime + delay + dur);
     }
-    function toggleRules() {
-      document.getElementById("rulesPanel").classList.toggle("hidden");
+    function toggleRules(game) {
+      const panel = document.getElementById('rulesPanel');
+      if (panel.open) return panel.close();
+      const selected = game || (joined && state?.gameType
+        ? {'lock-it-in':'LockItIn','lone-wolf':'LoneWolf',sniper:'Sniper',classified:'Classified'}[state.gameType]
+        : fw ? 'FourWard' : null);
+      for (const section of panel.querySelectorAll('details')) {
+        section.open = section.id === 'rules' + selected;
+      }
+      panel.showModal();
+      panel.scrollTop = 0;
+      if (selected) {
+        const section = document.getElementById('rules' + selected);
+        panel.scrollTop = section.offsetTop - panel.querySelector('.rules-heading').offsetHeight;
+      }
     }
-    function toggleMute() { muted = !muted; document.getElementById('muteBtn').innerText = muted ? '🔇 Muted' : '🔊 Sound On'; }
+    function toggleMute() { muted = !muted; document.getElementById('muteBtn').innerText = muted ? 'Muted' : 'Sound on'; }
 
     function showHostNotice(msg) {
       const banner = document.getElementById('hostNoticeBanner');
@@ -1453,13 +1533,17 @@
       }).join('');
       document.getElementById('fwLinkers').innerHTML = fwLinkerOrder.map((linker,i) =>
         `<button class="fw-linker ${solvedLinks.includes(linker) ? 'solved' : ''} ${fwSelectedLinker === linker ? 'selected' : ''}"
-          ${solvedLinks.includes(linker) || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwChooseLinker(${i})">${escapeHtml(linker)}</button>`).join('');
+          aria-pressed="${fwSelectedLinker === linker}" ${solvedLinks.includes(linker) || fwFinished || fwChecking ? 'disabled' : ''} onclick="fwChooseLinker(${i})">${escapeHtml(linker)}</button>`).join('');
       if (fwSolved.length === 4) {
         const box = document.getElementById('fwEnd');
-        box.innerHTML = '<h2>FourWard complete.</h2><p>You found all four directions!</p>';
+        box.innerHTML = '<h2>FourWard complete</h2><p>You found all four directions!</p>';
         box.classList.remove('hidden');
       }
-      document.getElementById('fwSelection').textContent=`${fwSelectedWords.length}/4 words selected`;
+      document.getElementById('fwSelection').textContent = fwFinished ? ''
+        : `${fwSelectedWords.length}/4 words · ${fwSelectedLinker || 'Choose a linker'}`;
+      document.getElementById('fwBoard').hidden = fwFinished;
+      if (fwFinished) document.getElementById('fwMessage').textContent = '';
+      document.getElementById('fwShareButton').hidden = !!fw.preview || !fwFinished;
       document.getElementById('fwSubmit').disabled=fwChecking||fwFinished||fwSelectedWords.length!==4||!fwSelectedLinker;
     }
     function fwShuffleList(items) { const result=items.slice(); for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];} return result; }
@@ -1567,7 +1651,9 @@
       }
     }
     async function fwRevealAnswers() {
-      const box=document.getElementById('fwEnd'); box.innerHTML='<h2>Game over</h2><p>Here are the four groups:</p>'; box.classList.remove('hidden');
+      const box=document.getElementById('fwEnd');
+      box.innerHTML='<h2>Game over</h2><p>Loading the four groups…</p>';
+      box.classList.remove('hidden');
       try { const data=await fetch('/api/fourward/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:fw.date})}).then(r=>r.json()); if (!data.solutions) throw new Error(); fw.revealedSolutions=data.solutions; box.innerHTML='<h2>Game over</h2><p>Groups you missed are shown in red.</p>'; fwRender(); } catch { box.innerHTML+='<p>Could not load the answer key.</p>'; }
       fwSaveDaily();
     }
@@ -1942,12 +2028,20 @@
         const hostAwayText = hostPlayer && hostPlayer.connected === false ? ' (away)' : '';
         document.getElementById('lobbyHostCaption').innerText = `Host: ${state.hostName || '---'}${hostAwayText}${isHost ? ' (You)' : ''}`;
         document.getElementById('lobbyTitle').classList.toggle('hidden',teamGame || sniperGame);
-        document.getElementById('lobbyGameClassified').classList.toggle('active',teamGame);
-        document.getElementById('lobbyGameSniper').classList.toggle('active', state.gameType === 'sniper');
+        const gameChoices = {
+          'lock-it-in':'lobbyGameLock', 'lone-wolf':'lobbyGameWolf',
+          classified:'lobbyGameClassified', sniper:'lobbyGameSniper'
+        };
+        for (const choice of document.querySelectorAll('#lobbyView .game-choice')) {
+          const selected = choice.id === gameChoices[state.gameType];
+          choice.setAttribute('aria-pressed', String(selected));
+          choice.classList.toggle('active', selected);
+        }
+        if (previous?.gameType !== state.gameType || prevPhase !== 'LOBBY') {
+          document.getElementById('gameSettings').open = false;
+        }
         document.getElementById('individualControls').classList.toggle('hidden',teamGame || sniperGame);
         document.getElementById('playerList').classList.toggle('hidden',teamGame || sniperGame);
-        document.getElementById('lobbyGameLock').classList.toggle('active', state.gameType === 'lock-it-in');
-        document.getElementById('lobbyGameWolf').classList.toggle('active', state.gameType === 'lone-wolf');
         document.getElementById('lockItInSettings').classList.toggle('hidden', state.gameType !== 'lock-it-in');
         document.getElementById('loneWolfSettings').classList.toggle('hidden', state.gameType !== 'lone-wolf');
         document.getElementById('playerList').innerHTML = players.map(p =>
