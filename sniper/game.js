@@ -20,13 +20,13 @@ function newGame(code, opts = {}) {
 }
 function addPlayer(game, id, name) {
   if (game.players.some(p => p.id === id)) return game.players.find(p => p.id === id);
-  if (game.phase !== 'lobby' || game.players.length >= 10) return null;
+  if (game.phase !== 'lobby') return null;
   const p = { id, name: cleanName(name), lives: 2, shields: 2, eliminated: false, online: true };
   game.players.push(p); game.host ??= id; return p;
 }
 function alive(g) { return g.players.filter(p => !p.eliminated && p.lives > 0); }
 function start(g, actor, now = Date.now()) {
-  if (g.phase !== 'lobby' || actor !== g.host || g.players.length < 4 || g.players.length > 10) return false;
+  if (g.phase !== 'lobby' || actor !== g.host || g.players.length < 4) return false;
   g.players.forEach(p => { p.lives = 2; p.shields = 2; p.eliminated = false; });
   g.round = 0; g.winner = null; beginRound(g, now); return true;
 }

@@ -65,3 +65,11 @@ test('Final 2 RPS triangle and identical moves resolve correctly',()=>{
   assert(lock(g,1,{type:'FIRE'},107)); assert(lock(g,2,{type:'FIRE'},107)); resolveFinal2(g,108);
   assert.equal(ps[0].lives,2); assert.equal(ps[1].lives,2); assert.equal(g.beats[0].kind,'standoff');
 });
+
+test('lobby accepts more than ten players and host can start the match',()=>{
+  const g=newGame('MANY');
+  for(let id=1;id<=16;id++) assert(addPlayer(g,id,`P${id}`));
+  assert.equal(g.players.length,16);
+  assert(start(g,1,100));
+  assert.equal(g.phase,'lockin');
+});
